@@ -23,4 +23,5 @@
 - Request states: OPEN became REQUESTED, and UNDER_REVIEW, RECEIVED, INSPECTED and COMPLETED were added.
 - Staff cannot use Google sign-in.
 ### Fixed
+- Successful sign-in steps used up the limit of 10 per 15 minutes, which could lock out a new owner during setup. Only failed attempts count now; registration and password-reset requests have their own limit.
 - A temporary sign-in limit at Supabase was shown to customers as a wrong password.

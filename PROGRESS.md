@@ -10,14 +10,14 @@
 An earlier version of this file marked phases 5 to 16 as done although parts of the brief were missing. They were checked against the code and completed on 2026-12-25; see CHANGELOG.md.
 
 - **Current blockers:** Supabase, Google and Resend credentials; hosting accounts; the business facts under External Configuration Required
-- **Next task:** Create the staging Supabase project and test `AUTH_DRIVER=supabase` (docs/AUTHENTICATION.md)
+- **Next task:** Connect an email service and a domain on staging, then test password reset
 
 ## Development Checklist
 - [x] Phase 0: audit of the original site
 - [x] Phase 1: backend foundation
-- [-] Phase 2: database and migrations done; live Supabase project missing
+- [-] Phase 2: database and migrations done; a staging Supabase project has the tables and the 14 products; no production project yet
 - [x] Phase 3: frontend foundation (frontend repository)
-- [-] Phase 4: sign-in, sessions, roles and staff two-step sign-in done and tested with the local driver; Supabase and Google untested live
+- [-] Phase 4: sign-in, sessions, roles and staff two-step sign-in done and tested with the local driver; sign-in and two-step setup also confirmed on staging Supabase; password reset and Google untested live
 - [x] Phase 5: catalogue
 - [x] Phase 6: inventory
 - [x] Phase 7: customer experience
@@ -57,7 +57,6 @@ Loyalty points, referrals, gift wrapping, gift messages, engraving. Possible lat
 None known.
 
 ## Security Issues
-- Two-step sign-in for staff is untested against live Supabase.
 - `npm audit` reports 4 high findings, all inside the Prisma command-line tool (see Technical Debt).
 
 ## Technical Debt
@@ -74,13 +73,15 @@ None known.
 `/api/v1`, now 130 routes. Changed answers: request states, dashboard, and `/admin/reports/sales` (`csv=<table>` replaces `format=csv`). The frontend must be deployed together with this version.
 
 ## Test Results
-2026-12-25, Windows 11, Node 26.13.1: 12 files, 75 tests passed. Type check and lint clean.
+2026-12-25, Windows 11, Node 26.13.1: 13 files, 77 tests passed. Type check and lint clean.
 
 Load, on one development computer with an almost empty shop: 9,039 requests from 40 visitors at once, no errors, 863 per second, 95% answered within 75 ms. This says nothing about the size of the live server.
 
 The production build starts and answers, and refuses the local sign-in and storage drivers.
 
 2026-12-25, GitHub Actions (Linux, Node 24), commit c0a819c: build, type check, lint and tests passed. The non-blocking `audit` job fails on the known Prisma findings (see Technical Debt).
+
+2026-12-25, staging Supabase (PostgreSQL 17, Mumbai): 3 migrations applied over an encrypted connection; 14 products and 32 sizes imported with zero stock; row level security on all 40 tables, and the public key was refused on the 6 tables tried; both buckets exist; the API starts and serves the products. Registration, the confirmation email, staff two-step sign-in and a photo upload were then confirmed by the owner. Password reset, Google and customer return photos are not tested there yet.
 
 ## Recent Changes
 See CHANGELOG.md.

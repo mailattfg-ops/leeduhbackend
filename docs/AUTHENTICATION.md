@@ -4,7 +4,7 @@ Supabase Auth keeps and checks passwords. This API never stores one in productio
 
 `AUTH_DRIVER=local` is a stand-in for development and tests. Production refuses it.
 
-**Status: the Supabase and Google paths have not been run against a live project**, because no credentials exist yet. Test every step below on a staging project first.
+**Status:** registration, email confirmation, sign-in, two-step setup and photo upload work on the staging project. Password reset (it needs the email templates below) and Google have not been run live.
 
 ## Set up Supabase
 1. Create the project. Copy the URL, publishable key and secret key into the API's environment. Never put the secret key in the frontend.

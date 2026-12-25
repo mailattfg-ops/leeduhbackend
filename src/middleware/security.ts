@@ -13,10 +13,12 @@ export const requireTrustedOrigin: RequestHandler = (req, _res, next) => {
   next();
 };
 
-export const limiter = (limit: number, windowMinutes: number) =>
+/** `failuresOnly` lets people who type the right thing through as often as they need. */
+export const limiter = (limit: number, windowMinutes: number, failuresOnly = false) =>
   rateLimit({
     windowMs: windowMinutes * 60_000,
     limit: env.NODE_ENV === 'test' ? 10_000 : limit,
+    skipSuccessfulRequests: failuresOnly,
     standardHeaders: 'draft-8',
     legacyHeaders: false,
     handler: (_req, _res, next) => next(new AppError(429, 'RATE_LIMITED', 'Too many attempts. Please wait and try again.')),

@@ -14,13 +14,16 @@ const newPassword = z.string().min(10, 'Use at least 10 characters').max(128);
 const fullName = z.string().trim().min(1).max(120);
 
 export const authRoutes = Router();
-const attempts = limiter(10, 15);
+/** Guessing a password, code or link. */
+const attempts = limiter(10, 15, true);
+/** Each of these can send an email, so every call counts. */
+const emails = limiter(10, 15);
 
 const ensureProfile = (id: Identity, name = '') =>
   db.userProfile.upsert({ where: { id: id.id }, create: { id: id.id, email: id.email, fullName: name }, update: {} });
 
 export const registerBody = z.object({ email, password: newPassword, fullName });
-authRoutes.post('/register', attempts, async (req, res) => {
+authRoutes.post('/register', emails, async (req, res) => {
   const body = registerBody.parse(req.body);
   const created = await identity.signUp({ ...body, ip: req.ip }, body.fullName);
   if (created) await ensureProfile(created.identity, body.fullName);
@@ -111,7 +114,7 @@ authRoutes.post('/confirm', attempts, async (req, res) => {
 });
 
 export const forgotBody = z.object({ email });
-authRoutes.post('/forgot-password', attempts, async (req, res) => {
+authRoutes.post('/forgot-password', emails, async (req, res) => {
   await identity.sendRecovery(forgotBody.parse(req.body).email, req.ip);
   ok(res, null, 'If an account exists, a reset link is on its way.', 202);
 });
