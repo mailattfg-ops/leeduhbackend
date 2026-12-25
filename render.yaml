@@ -1,0 +1,28 @@
+# Render blueprint. Nothing is created or charged until the owner applies it in the Render dashboard.
+# See docs/DEPLOYMENT.md before use.
+services:
+  - type: web
+    name: leeduh-api
+    runtime: node
+    region: frankfurt
+    # A paid plan is needed: free services sleep, which stops emails and stock-hold expiry, and cannot run preDeployCommand.
+    plan: starter
+    buildCommand: npm ci --include=dev && npm run build
+    preDeployCommand: npm run db:migrate
+    startCommand: npm start
+    healthCheckPath: /health/ready
+    envVars:
+      - { key: NODE_VERSION, value: '24' }
+      - { key: NODE_ENV, value: production }
+      - { key: TRUST_PROXY_HOPS, value: '2' }
+      - { key: AUTH_DRIVER, value: supabase }
+      - { key: STORAGE_DRIVER, value: supabase }
+      - { key: EMAIL_DRIVER, value: 'off' }
+      - { key: ORDER_REQUESTS_ENABLED, value: 'false' }
+      - { key: GOOGLE_AUTH_ENABLED, value: 'false' }
+      - { key: FRONTEND_URL, sync: false }
+      - { key: DATABASE_URL, sync: false }
+      - { key: DIRECT_URL, sync: false }
+      - { key: SUPABASE_URL, sync: false }
+      - { key: SUPABASE_PUBLISHABLE_KEY, sync: false }
+      - { key: SUPABASE_SECRET_KEY, sync: false }

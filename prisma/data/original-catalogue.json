@@ -1,0 +1,512 @@
+[
+  {
+    "legacyId": "oud-rose-extrait",
+    "category": "perfume",
+    "format": "parfum",
+    "nameEn": "Oud Rose Extrait de Parfum",
+    "nameAr": "عود ورد",
+    "subtitleEn": "25% concentration · Crystal flacon",
+    "familyEn": "Oud & Taif Rose",
+    "descriptionEn": "Wild-harvested Cambodian oud softened by hand-picked Taif rose petals and smoked amber leather. Our signature house icon, macerated for twelve weeks.",
+    "topNotesEn": "Pink pepper and Taif rose",
+    "heartNotesEn": "Aged Cambodian oud and geranium",
+    "baseNotesEn": "Smoky amber and dark leather",
+    "color": "#8c4c1a",
+    "highlight": "#dca04c",
+    "badgeEn": "#1 Best Seller",
+    "image": {
+      "file": "bottle-oud-rose.webp",
+      "width": 682,
+      "height": 1024,
+      "bytes": 138072
+    },
+    "salesCount": 412,
+    "sizes": [
+      {
+        "label": "30 ml",
+        "priceAed": 280,
+        "isDefault": false
+      },
+      {
+        "label": "50 ml",
+        "priceAed": 380,
+        "isDefault": true
+      },
+      {
+        "label": "100 ml",
+        "priceAed": 660,
+        "isDefault": false
+      }
+    ]
+  },
+  {
+    "legacyId": "oud-rose-atomizer",
+    "category": "perfume",
+    "format": "atomizer",
+    "nameEn": "Oud Rose Travel Atomizer",
+    "nameAr": "عود ورد",
+    "subtitleEn": "10 ml pocket gold sleeve",
+    "familyEn": "Oud & Taif Rose",
+    "descriptionEn": "Wild-harvested Cambodian oud softened by hand-picked Taif rose petals and smoked amber leather. Our signature house icon, macerated for twelve weeks.",
+    "topNotesEn": "Pink pepper and Taif rose",
+    "heartNotesEn": "Aged Cambodian oud and geranium",
+    "baseNotesEn": "Smoky amber and dark leather",
+    "color": "#8c4c1a",
+    "highlight": "#dca04c",
+    "badgeEn": "Travel Extrait",
+    "image": {
+      "file": "bottle-oud-rose.webp",
+      "width": 682,
+      "height": 1024,
+      "bytes": 138072
+    },
+    "salesCount": 175,
+    "sizes": [
+      {
+        "label": "10 ml",
+        "priceAed": 140,
+        "isDefault": true
+      },
+      {
+        "label": "3×10 ml Case",
+        "priceAed": 360,
+        "isDefault": false
+      }
+    ]
+  },
+  {
+    "legacyId": "avenor-extrait",
+    "category": "perfume",
+    "format": "parfum",
+    "nameEn": "Avenor Extrait de Parfum",
+    "nameAr": "أفينور",
+    "subtitleEn": "25% concentration · Crystal flacon",
+    "familyEn": "Woods & Citrus",
+    "descriptionEn": "Crisp Italian bergamot and blackcurrant leaf cut cleanly through smoky birch tar and aged oakmoss.",
+    "topNotesEn": "Italian bergamot and blackcurrant",
+    "heartNotesEn": "Birch wood and patchouli",
+    "baseNotesEn": "Precious ambergris and royal oakmoss",
+    "color": "#161412",
+    "highlight": "#c9a24a",
+    "badgeEn": "Atelier Icon",
+    "image": {
+      "file": "bottle-avenor.webp",
+      "width": 682,
+      "height": 1024,
+      "bytes": 94200
+    },
+    "salesCount": 294,
+    "sizes": [
+      {
+        "label": "30 ml",
+        "priceAed": 280,
+        "isDefault": false
+      },
+      {
+        "label": "50 ml",
+        "priceAed": 380,
+        "isDefault": true
+      },
+      {
+        "label": "100 ml",
+        "priceAed": 660,
+        "isDefault": false
+      }
+    ]
+  },
+  {
+    "legacyId": "avenor-atomizer",
+    "category": "perfume",
+    "format": "atomizer",
+    "nameEn": "Avenor Travel Atomizer",
+    "nameAr": "أفينور",
+    "subtitleEn": "10 ml pocket gold sleeve",
+    "familyEn": "Woods & Citrus",
+    "descriptionEn": "Crisp Italian bergamot and blackcurrant leaf cut cleanly through smoky birch tar and aged oakmoss.",
+    "topNotesEn": "Italian bergamot and blackcurrant",
+    "heartNotesEn": "Birch wood and patchouli",
+    "baseNotesEn": "Precious ambergris and royal oakmoss",
+    "color": "#161412",
+    "highlight": "#c9a24a",
+    "badgeEn": "Travel Extrait",
+    "image": {
+      "file": "bottle-avenor.webp",
+      "width": 682,
+      "height": 1024,
+      "bytes": 94200
+    },
+    "salesCount": 142,
+    "sizes": [
+      {
+        "label": "10 ml",
+        "priceAed": 140,
+        "isDefault": true
+      },
+      {
+        "label": "3×10 ml Case",
+        "priceAed": 360,
+        "isDefault": false
+      }
+    ]
+  },
+  {
+    "legacyId": "scentra-extrait",
+    "category": "perfume",
+    "format": "parfum",
+    "nameEn": "Scentra Extrait de Parfum",
+    "nameAr": "سنترا",
+    "subtitleEn": "25% concentration · Crystal flacon",
+    "familyEn": "Amber & Saffron",
+    "descriptionEn": "Red saffron threads steeped over white desert honey, warm cedarheart, and bourbon vanilla bean.",
+    "topNotesEn": "Golden saffron and crushed cardamom",
+    "heartNotesEn": "Warm cedar and white honey",
+    "baseNotesEn": "Precious amber and bourbon vanilla",
+    "color": "#3d1d07",
+    "highlight": "#e59b2d",
+    "badgeEn": "Golden Reserve",
+    "image": {
+      "file": "bottle-scentra.webp",
+      "width": 682,
+      "height": 1024,
+      "bytes": 119944
+    },
+    "salesCount": 240,
+    "sizes": [
+      {
+        "label": "30 ml",
+        "priceAed": 280,
+        "isDefault": false
+      },
+      {
+        "label": "50 ml",
+        "priceAed": 380,
+        "isDefault": true
+      },
+      {
+        "label": "100 ml",
+        "priceAed": 660,
+        "isDefault": false
+      }
+    ]
+  },
+  {
+    "legacyId": "scentra-atomizer",
+    "category": "perfume",
+    "format": "atomizer",
+    "nameEn": "Scentra Travel Atomizer",
+    "nameAr": "سنترا",
+    "subtitleEn": "10 ml pocket gold sleeve",
+    "familyEn": "Amber & Saffron",
+    "descriptionEn": "Red saffron threads steeped over white desert honey, warm cedarheart, and bourbon vanilla bean.",
+    "topNotesEn": "Golden saffron and crushed cardamom",
+    "heartNotesEn": "Warm cedar and white honey",
+    "baseNotesEn": "Precious amber and bourbon vanilla",
+    "color": "#3d1d07",
+    "highlight": "#e59b2d",
+    "badgeEn": "Travel Extrait",
+    "image": {
+      "file": "bottle-scentra.webp",
+      "width": 682,
+      "height": 1024,
+      "bytes": 119944
+    },
+    "salesCount": 126,
+    "sizes": [
+      {
+        "label": "10 ml",
+        "priceAed": 140,
+        "isDefault": true
+      },
+      {
+        "label": "3×10 ml Case",
+        "priceAed": 360,
+        "isDefault": false
+      }
+    ]
+  },
+  {
+    "legacyId": "oud-maracuja-extrait",
+    "category": "perfume",
+    "format": "parfum",
+    "nameEn": "Oud Maracuja Extrait de Parfum",
+    "nameAr": "عود ماراكوجا",
+    "subtitleEn": "25% concentration · Crystal flacon",
+    "familyEn": "Oud & Exotic Fruit",
+    "descriptionEn": "Sun-ripened passionfruit collided with dark resinous Assam oud, Turkish rose absolute, and burnished leather.",
+    "topNotesEn": "Ripe passionfruit and Turkish rose",
+    "heartNotesEn": "Dark Assam oud and Indonesian patchouli",
+    "baseNotesEn": "Leather, labdanum and benzoin",
+    "color": "#7a3e12",
+    "highlight": "#e8a538",
+    "badgeEn": "Collector Choice",
+    "image": {
+      "file": "bottle-oud-maracuja.webp",
+      "width": 682,
+      "height": 1024,
+      "bytes": 151500
+    },
+    "salesCount": 346,
+    "sizes": [
+      {
+        "label": "30 ml",
+        "priceAed": 280,
+        "isDefault": false
+      },
+      {
+        "label": "50 ml",
+        "priceAed": 380,
+        "isDefault": true
+      },
+      {
+        "label": "100 ml",
+        "priceAed": 660,
+        "isDefault": false
+      }
+    ]
+  },
+  {
+    "legacyId": "oud-maracuja-atomizer",
+    "category": "perfume",
+    "format": "atomizer",
+    "nameEn": "Oud Maracuja Travel Atomizer",
+    "nameAr": "عود ماراكوجا",
+    "subtitleEn": "10 ml pocket gold sleeve",
+    "familyEn": "Oud & Exotic Fruit",
+    "descriptionEn": "Sun-ripened passionfruit collided with dark resinous Assam oud, Turkish rose absolute, and burnished leather.",
+    "topNotesEn": "Ripe passionfruit and Turkish rose",
+    "heartNotesEn": "Dark Assam oud and Indonesian patchouli",
+    "baseNotesEn": "Leather, labdanum and benzoin",
+    "color": "#7a3e12",
+    "highlight": "#e8a538",
+    "badgeEn": "Travel Extrait",
+    "image": {
+      "file": "bottle-oud-maracuja.webp",
+      "width": 682,
+      "height": 1024,
+      "bytes": 151500
+    },
+    "salesCount": 158,
+    "sizes": [
+      {
+        "label": "10 ml",
+        "priceAed": 140,
+        "isDefault": true
+      },
+      {
+        "label": "3×10 ml Case",
+        "priceAed": 360,
+        "isDefault": false
+      }
+    ]
+  },
+  {
+    "legacyId": "qasr-velvet",
+    "category": "home-purifier",
+    "format": "home-purifier",
+    "nameEn": "Qasr Velvet Home Purifier",
+    "nameAr": "قصر مخمل",
+    "subtitleEn": "Architectural Reed Diffuser · Interior Scent",
+    "familyEn": "Frankincense & Fig Suede",
+    "descriptionEn": "Designed strictly for quiet architectural interiors—diffuse smoke-free Omani resin and velvety suede continuously for up to 16 weeks.",
+    "topNotesEn": "Smoked frankincense and white tea",
+    "heartNotesEn": "Dried fig leaf and soft suede",
+    "baseNotesEn": "Atlas cedarwood and cashmere",
+    "color": "#543d25",
+    "highlight": "#d6b16a",
+    "badgeEn": "Best-Selling Home",
+    "image": {
+      "file": "diffuser-home-qasr-velvet.webp",
+      "width": 1024,
+      "height": 1024,
+      "bytes": 49812
+    },
+    "salesCount": 296,
+    "sizes": [
+      {
+        "label": "200 ml Diffuser",
+        "priceAed": 310,
+        "isDefault": true
+      },
+      {
+        "label": "500 ml Decanter",
+        "priceAed": 590,
+        "isDefault": false
+      }
+    ]
+  },
+  {
+    "legacyId": "alabaster-dusk",
+    "category": "home-purifier",
+    "format": "home-purifier",
+    "nameEn": "Alabaster Dusk Home Purifier",
+    "nameAr": "مرمر الغسق",
+    "subtitleEn": "Matte Vessel Diffuser · Interior Scent",
+    "familyEn": "White Iris & Mineral Musk",
+    "descriptionEn": "Clean stone-cool botanicals formulated exclusively to purify modern residences, foyers, and private dressing rooms.",
+    "topNotesEn": "Fresh neroli and silver eucalyptus",
+    "heartNotesEn": "Orris butter and white iris",
+    "baseNotesEn": "Mineral musk and hinoki cypress",
+    "color": "#2c3335",
+    "highlight": "#b9c3c4",
+    "badgeEn": "Sanctuary Blend",
+    "image": {
+      "file": "diffuser-home-alabaster-dusk.webp",
+      "width": 1024,
+      "height": 1024,
+      "bytes": 49812
+    },
+    "salesCount": 198,
+    "sizes": [
+      {
+        "label": "200 ml Diffuser",
+        "priceAed": 290,
+        "isDefault": true
+      },
+      {
+        "label": "500 ml Decanter",
+        "priceAed": 550,
+        "isDefault": false
+      }
+    ]
+  },
+  {
+    "legacyId": "sahara-incense",
+    "category": "home-purifier",
+    "format": "home-purifier",
+    "nameEn": "Sahara Incense Home Purifier",
+    "nameAr": "بخور الصحراء",
+    "subtitleEn": "Warm Resin Diffuser · Interior Scent",
+    "familyEn": "Roasted Myrrh & Tonka",
+    "descriptionEn": "Rich desert amber warmth bottled purely as a smoke-free architectural diffuser for evening lounges and dining halls.",
+    "topNotesEn": "Black cardamom and elemi resin",
+    "heartNotesEn": "Roasted myrrh and dry amber",
+    "baseNotesEn": "Guaiac wood and toasted tonka",
+    "color": "#4c2416",
+    "highlight": "#df9555",
+    "badgeEn": "Evening Interior",
+    "image": {
+      "file": "diffuser-home-sahara-incense.webp",
+      "width": 1024,
+      "height": 1024,
+      "bytes": 44944
+    },
+    "salesCount": 215,
+    "sizes": [
+      {
+        "label": "200 ml Diffuser",
+        "priceAed": 330,
+        "isDefault": true
+      },
+      {
+        "label": "500 ml Decanter",
+        "priceAed": 620,
+        "isDefault": false
+      }
+    ]
+  },
+  {
+    "legacyId": "carbon-drift",
+    "category": "car-purifier",
+    "format": "car-purifier",
+    "nameEn": "Carbon Drift Car Purifier",
+    "nameAr": "كربون دريفت",
+    "subtitleEn": "Anodized Vent Diffuser · Cabin Formulation",
+    "familyEn": "Ozone & Smoked Cabin Leather",
+    "descriptionEn": "Precision-milled obsidian rotary clip crafted exclusively for grand tourer cabins—neutralizes stale air with crisp ozone and matte leather.",
+    "topNotesEn": "Alpine ozone and cold mint leaf",
+    "heartNotesEn": "Brushed grey suede and violet",
+    "baseNotesEn": "Smoked leather and black vetiver",
+    "color": "#1e242b",
+    "highlight": "#a3b8cc",
+    "badgeEn": "Most Coveted Car",
+    "image": {
+      "file": "purifier-car-carbon-drift.webp",
+      "width": 1024,
+      "height": 1024,
+      "bytes": 95094
+    },
+    "salesCount": 302,
+    "sizes": [
+      {
+        "label": "Diffuser + 2 Cores",
+        "priceAed": 190,
+        "isDefault": true
+      },
+      {
+        "label": "3 Refill Cores",
+        "priceAed": 140,
+        "isDefault": false
+      }
+    ]
+  },
+  {
+    "legacyId": "dune-espresso",
+    "category": "car-purifier",
+    "format": "car-purifier",
+    "nameEn": "Dune Espresso Car Purifier",
+    "nameAr": "قهوة الكثبان",
+    "subtitleEn": "Rotary Gold Vent Clip · Cabin Formulation",
+    "familyEn": "Roasted Arabica & Cedar",
+    "descriptionEn": "An energizing nocturnal cabin purifier blending freshly ground Arabian roast beans over dry cedarwood.",
+    "topNotesEn": "Spiced petitgrain and black pepper",
+    "heartNotesEn": "Dark-roasted Arabica and cocoa nib",
+    "baseNotesEn": "Virginia cedar and dry amber",
+    "color": "#3d2817",
+    "highlight": "#cfa061",
+    "badgeEn": "Nocturne Drive",
+    "image": {
+      "file": "purifier-car-dune-espresso.webp",
+      "width": 1024,
+      "height": 1024,
+      "bytes": 95094
+    },
+    "salesCount": 190,
+    "sizes": [
+      {
+        "label": "Diffuser + 2 Cores",
+        "priceAed": 210,
+        "isDefault": true
+      },
+      {
+        "label": "3 Refill Cores",
+        "priceAed": 150,
+        "isDefault": false
+      }
+    ]
+  },
+  {
+    "legacyId": "chrome-citrus",
+    "category": "car-purifier",
+    "format": "car-purifier",
+    "nameEn": "Chrome Citrus Car Purifier",
+    "nameAr": "حمضيات الكروم",
+    "subtitleEn": "Metallic Cabin Diffuser · Cabin Formulation",
+    "familyEn": "Green Mandarin & Neroli",
+    "descriptionEn": "Sunlit coastal vitality formulated strictly as a cabin purifier core to keep daytime desert drives bright and effortless.",
+    "topNotesEn": "Crushed green mandarin and lemon",
+    "heartNotesEn": "Crisp orange blossom and bamboo",
+    "baseNotesEn": "Driftwood and sheer air musk",
+    "color": "#22362d",
+    "highlight": "#8fc9a7",
+    "badgeEn": "Daylight Drive",
+    "image": {
+      "file": "purifier-car-chrome-citrus.webp",
+      "width": 1024,
+      "height": 1024,
+      "bytes": 95094
+    },
+    "salesCount": 164,
+    "sizes": [
+      {
+        "label": "Diffuser + 2 Cores",
+        "priceAed": 180,
+        "isDefault": true
+      },
+      {
+        "label": "3 Refill Cores",
+        "priceAed": 130,
+        "isDefault": false
+      }
+    ]
+  }
+]

@@ -1,0 +1,689 @@
+// Money is stored as integer fils (AED 1 = 100 fils). Timestamps are UTC.
+generator client {
+  provider            = "prisma-client"
+  importFileExtension = "ts"
+  output              = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum StaffRole {
+  OWNER
+  ADMIN
+  PRODUCT_MANAGER
+  INVENTORY_MANAGER
+  ORDER_MANAGER
+  CUSTOMER_SUPPORT
+  MARKETING_MANAGER
+  REPORT_VIEWER
+}
+
+enum Emirate {
+  DUBAI
+  ABU_DHABI
+  SHARJAH
+  AJMAN
+  UMM_AL_QUWAIN
+  RAS_AL_KHAIMAH
+  FUJAIRAH
+}
+
+enum ProductStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum StockMovementType {
+  ADJUSTMENT
+  RESERVE
+  RELEASE
+  ALLOCATE
+  DISPATCH
+  RESTOCK
+}
+
+enum ReservationStatus {
+  ACTIVE
+  RELEASED
+  ALLOCATED
+  FULFILLED
+}
+
+enum OrderStatus {
+  REQUESTED
+  PENDING
+  CONFIRMED
+  PROCESSING
+  COMPLETED
+  CANCELLED
+  EXPIRED
+}
+
+enum FinancialStatus {
+  UNPAID
+  PENDING
+  PAID
+  FAILED
+  PARTIALLY_REFUNDED
+  REFUNDED
+  DISPUTED
+}
+
+enum FulfillmentStatus {
+  UNFULFILLED
+  PICKING
+  PACKED
+  SHIPPED
+  OUT_FOR_DELIVERY
+  DELIVERED
+  RETURNED
+}
+
+enum JobStatus {
+  PENDING
+  SENT
+  FAILED
+}
+
+/// Application profile. `id` is the Supabase Auth user id; passwords never live here.
+model UserProfile {
+  reviews         Review[]
+  refillReminders RefillReminder[]
+  id              String           @id @db.Uuid
+  email           String           @unique
+  fullName        String
+  phone           String?
+  locale          String           @default("en")
+  marketingOptIn  Boolean          @default(false)
+  disabledAt      DateTime?
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+  roles           UserRole[]
+  sessions        Session[]
+  addresses       Address[]
+  orders          Order[]
+  shopper         Shopper?
+}
+
+model UserRole {
+  userId String      @db.Uuid
+  role   StaffRole
+  user   UserProfile @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, role])
+}
+
+/// Revocable server session. Only a SHA-256 hash of the cookie token is stored.
+model Session {
+  tokenHash String      @id
+  userId    String      @db.Uuid
+  expiresAt DateTime
+  createdAt DateTime    @default(now())
+  user      UserProfile @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model Address {
+  id            String      @id @default(uuid()) @db.Uuid
+  userId        String      @db.Uuid
+  recipientName String
+  phone         String
+  emirate       Emirate
+  city          String
+  area          String
+  street        String
+  building      String
+  apartment     String?
+  landmark      String?
+  instructions  String?
+  isDefault     Boolean     @default(false)
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+  user          UserProfile @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model Category {
+  id        String    @id @default(uuid()) @db.Uuid
+  slug      String    @unique
+  nameEn    String
+  nameAr    String?
+  sortOrder Int       @default(0)
+  active    Boolean   @default(true)
+  products  Product[]
+}
+
+model Collection {
+  id        String              @id @default(uuid()) @db.Uuid
+  slug      String              @unique
+  nameEn    String
+  nameAr    String?
+  sortOrder Int                 @default(0)
+  active    Boolean             @default(true)
+  products  ProductCollection[]
+}
+
+model ProductCollection {
+  productId    String     @db.Uuid
+  collectionId String     @db.Uuid
+  product      Product    @relation(fields: [productId], references: [id], onDelete: Cascade)
+  collection   Collection @relation(fields: [collectionId], references: [id], onDelete: Cascade)
+
+  @@id([productId, collectionId])
+  @@index([collectionId])
+}
+
+model Product {
+  reviews        Review[]
+  id             String              @id @default(uuid()) @db.Uuid
+  /// Identifier used by the original static storefront; makes the import idempotent.
+  legacyId       String?             @unique
+  slug           String              @unique
+  status         ProductStatus       @default(DRAFT)
+  format         String
+  categoryId     String              @db.Uuid
+  nameEn         String
+  nameAr         String?
+  subtitleEn     String?
+  subtitleAr     String?
+  descriptionEn  String?
+  descriptionAr  String?
+  familyEn       String?
+  familyAr       String?
+  topNotesEn     String?
+  topNotesAr     String?
+  heartNotesEn   String?
+  heartNotesAr   String?
+  baseNotesEn    String?
+  baseNotesAr    String?
+  color          String?
+  highlight      String?
+  badgeEn        String?
+  badgeAr        String?
+  featured       Boolean             @default(false)
+  sortOrder      Int                 @default(0)
+  seoTitle       String?
+  seoDescription String?
+  createdAt      DateTime            @default(now())
+  updatedAt      DateTime            @updatedAt
+  category       Category            @relation(fields: [categoryId], references: [id])
+  variants       ProductVariant[]
+  images         ProductImage[]
+  collections    ProductCollection[]
+  wishlistItems  WishlistItem[]
+
+  @@index([status, sortOrder])
+  @@index([categoryId])
+}
+
+model ProductVariant {
+  bundleItems     BundleItem[]
+  refillReminders RefillReminder[]
+  id              String             @id @default(uuid()) @db.Uuid
+  productId       String             @db.Uuid
+  sku             String             @unique
+  labelEn         String
+  labelAr         String?
+  priceFils       Int
+  compareAtFils   Int?
+  costFils        Int?
+  active          Boolean            @default(true)
+  isDefault       Boolean            @default(false)
+  sortOrder       Int                @default(0)
+  createdAt       DateTime           @default(now())
+  updatedAt       DateTime           @updatedAt
+  product         Product            @relation(fields: [productId], references: [id], onDelete: Restrict)
+  inventory       Inventory?
+  cartItems       CartItem[]
+  orderItems      OrderItem[]
+  reservations    StockReservation[]
+  movements       StockMovement[]
+
+  @@unique([productId, labelEn])
+}
+
+model Media {
+  id        String         @id @default(uuid()) @db.Uuid
+  key       String         @unique
+  url       String
+  mime      String
+  width     Int
+  height    Int
+  bytes     Int
+  altEn     String?
+  altAr     String?
+  createdAt DateTime       @default(now())
+  products  ProductImage[]
+}
+
+model ProductImage {
+  productId String  @db.Uuid
+  mediaId   String  @db.Uuid
+  sortOrder Int     @default(0)
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  media     Media   @relation(fields: [mediaId], references: [id], onDelete: Restrict)
+
+  @@id([productId, mediaId])
+  @@index([mediaId])
+}
+
+/// available = onHand - reserved - allocated. CHECK constraints forbid overselling.
+model Inventory {
+  variantId         String         @id @db.Uuid
+  onHand            Int            @default(0)
+  reserved          Int            @default(0)
+  allocated         Int            @default(0)
+  lowStockThreshold Int            @default(5)
+  updatedAt         DateTime       @updatedAt
+  variant           ProductVariant @relation(fields: [variantId], references: [id], onDelete: Cascade)
+}
+
+model StockMovement {
+  id          String            @id @default(uuid()) @db.Uuid
+  variantId   String            @db.Uuid
+  type        StockMovementType
+  quantity    Int
+  onHandAfter Int
+  reason      String?
+  orderId     String?           @db.Uuid
+  actorId     String?           @db.Uuid
+  createdAt   DateTime          @default(now())
+  variant     ProductVariant    @relation(fields: [variantId], references: [id], onDelete: Restrict)
+
+  @@index([variantId, createdAt])
+}
+
+model StockReservation {
+  id        String            @id @default(uuid()) @db.Uuid
+  orderId   String            @db.Uuid
+  variantId String            @db.Uuid
+  quantity  Int
+  status    ReservationStatus @default(ACTIVE)
+  expiresAt DateTime
+  order     Order             @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  variant   ProductVariant    @relation(fields: [variantId], references: [id], onDelete: Restrict)
+
+  @@unique([orderId, variantId])
+  @@index([status, expiresAt])
+}
+
+/// Owner of a bag and wishlist: either a signed-in user or a guest cookie, never both.
+model Shopper {
+  couponId       String?        @db.Uuid
+  coupon         Coupon?        @relation(fields: [couponId], references: [id], onDelete: SetNull)
+  id             String         @id @default(uuid()) @db.Uuid
+  userId         String?        @unique @db.Uuid
+  guestTokenHash String?        @unique
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+  user           UserProfile?   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  cartItems      CartItem[]
+  wishlistItems  WishlistItem[]
+}
+
+model CartItem {
+  shopperId String         @db.Uuid
+  variantId String         @db.Uuid
+  quantity  Int
+  createdAt DateTime       @default(now())
+  shopper   Shopper        @relation(fields: [shopperId], references: [id], onDelete: Cascade)
+  variant   ProductVariant @relation(fields: [variantId], references: [id], onDelete: Cascade)
+
+  @@id([shopperId, variantId])
+}
+
+model WishlistItem {
+  shopperId String   @db.Uuid
+  productId String   @db.Uuid
+  createdAt DateTime @default(now())
+  shopper   Shopper  @relation(fields: [shopperId], references: [id], onDelete: Cascade)
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@id([shopperId, productId])
+}
+
+/// A null charge means "not configured": checkout refuses it rather than treating it as free.
+model ShippingZone {
+  emirate           Emirate @id
+  enabled           Boolean @default(false)
+  standardFils      Int?
+  expressFils       Int?
+  freeThresholdFils Int?
+  minDays           Int?
+  maxDays           Int?
+}
+
+model Order {
+  couponCode        String?
+  /// What made up discountFils when the order was placed.
+  discounts         Json                 @default("[]")
+  redemption        CouponRedemption?
+  requests          CustomerRequest[]
+  shipment          Shipment?
+  invoice           Invoice?
+  id                String               @id @default(uuid()) @db.Uuid
+  reference         String               @unique
+  userId            String?              @db.Uuid
+  shopperId         String               @db.Uuid
+  idempotencyKey    String
+  requestHash       String
+  status            OrderStatus          @default(REQUESTED)
+  financialStatus   FinancialStatus      @default(UNPAID)
+  fulfillmentStatus FulfillmentStatus    @default(UNFULFILLED)
+  customerName      String
+  customerEmail     String
+  customerPhone     String
+  locale            String               @default("en")
+  recipientName     String
+  recipientPhone    String
+  emirate           Emirate
+  city              String
+  area              String
+  street            String
+  building          String
+  apartment         String?
+  landmark          String?
+  instructions      String?
+  deliveryMethod    String
+  currency          String               @default("AED")
+  subtotalFils      Int
+  discountFils      Int                  @default(0)
+  shippingFils      Int
+  /// Null when the merchant's VAT status has not been configured.
+  vatFils           Int?
+  vatRateBps        Int?
+  pricesIncludeVat  Boolean?
+  totalFils         Int
+  internalNotes     String?
+  createdAt         DateTime             @default(now())
+  updatedAt         DateTime             @updatedAt
+  user              UserProfile?         @relation(fields: [userId], references: [id], onDelete: SetNull)
+  items             OrderItem[]
+  history           OrderStatusHistory[]
+  reservations      StockReservation[]
+
+  @@unique([shopperId, idempotencyKey])
+  @@index([userId, createdAt])
+  @@index([status, createdAt])
+  @@index([createdAt])
+}
+
+/// Immutable snapshot: later catalogue edits must not change past orders.
+model OrderItem {
+  id            String         @id @default(uuid()) @db.Uuid
+  orderId       String         @db.Uuid
+  variantId     String         @db.Uuid
+  sku           String
+  nameEn        String
+  nameAr        String?
+  variantLabel  String
+  imageUrl      String?
+  unitPriceFils Int
+  quantity      Int
+  lineTotalFils Int
+  order         Order          @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  variant       ProductVariant @relation(fields: [variantId], references: [id], onDelete: Restrict)
+
+  @@index([orderId])
+}
+
+model OrderStatusHistory {
+  id        String   @id @default(uuid()) @db.Uuid
+  orderId   String   @db.Uuid
+  field     String
+  fromValue String?
+  toValue   String
+  reason    String?
+  actorId   String?  @db.Uuid
+  createdAt DateTime @default(now())
+  order     Order    @relation(fields: [orderId], references: [id], onDelete: Restrict)
+
+  @@index([orderId, createdAt])
+}
+
+model StoreSetting {
+  key       String   @id
+  value     Json
+  updatedAt DateTime @updatedAt
+  updatedBy String?  @db.Uuid
+}
+
+model NotificationJob {
+  id        String    @id @default(uuid()) @db.Uuid
+  dedupeKey String    @unique
+  type      String
+  recipient String
+  payload   Json
+  status    JobStatus @default(PENDING)
+  attempts  Int       @default(0)
+  nextRunAt DateTime  @default(now())
+  lastError String?
+  sentAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([status, nextRunAt])
+}
+
+model AuditLog {
+  id        String   @id @default(uuid()) @db.Uuid
+  actorId   String?  @db.Uuid
+  action    String
+  entity    String
+  entityId  String?
+  before    Json?
+  after     Json?
+  requestId String?
+  createdAt DateTime @default(now())
+
+  @@index([entity, entityId])
+  @@index([createdAt])
+}
+
+model Subscriber {
+  id               String    @id @default(uuid()) @db.Uuid
+  email            String    @unique
+  source           String
+  consentAt        DateTime
+  unsubscribedAt   DateTime?
+  unsubscribeToken String    @unique @default(uuid())
+  createdAt        DateTime  @default(now())
+}
+
+model ContactMessage {
+  id         String    @id @default(uuid()) @db.Uuid
+  fullName   String
+  email      String
+  phone      String?
+  subject    String
+  message    String
+  readAt     DateTime?
+  resolvedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@index([createdAt])
+}
+
+enum CouponType {
+  PERCENT
+  FIXED
+}
+
+enum OfferScope {
+  ALL
+  CATEGORY
+  COLLECTION
+  PRODUCT
+}
+
+enum ReviewStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum RequestType {
+  CANCELLATION
+  RETURN
+  REFUND
+}
+
+enum RequestStatus {
+  OPEN
+  APPROVED
+  REJECTED
+}
+
+/// value is a whole percentage for PERCENT and fils for FIXED.
+model Coupon {
+  id                 String             @id @default(uuid()) @db.Uuid
+  code               String             @unique
+  type               CouponType
+  value              Int
+  minSubtotalFils    Int                @default(0)
+  maxUses            Int?
+  maxPerCustomer     Int?
+  combinesWithOffers Boolean            @default(false)
+  startsAt           DateTime?
+  endsAt             DateTime?
+  active             Boolean            @default(true)
+  createdAt          DateTime           @default(now())
+  shoppers           Shopper[]
+  redemptions        CouponRedemption[]
+}
+
+/// A use counts until its order is cancelled or expires (releasedAt).
+model CouponRedemption {
+  orderId       String    @id @db.Uuid
+  couponId      String    @db.Uuid
+  customerEmail String
+  userId        String?   @db.Uuid
+  releasedAt    DateTime?
+  createdAt     DateTime  @default(now())
+  order         Order     @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  coupon        Coupon    @relation(fields: [couponId], references: [id], onDelete: Restrict)
+
+  @@index([couponId, releasedAt])
+}
+
+/// Automatic percentage off. targetId is the category, collection or product, null for ALL.
+model Offer {
+  id         String     @id @default(uuid()) @db.Uuid
+  nameEn     String
+  nameAr     String?
+  percentOff Int
+  scope      OfferScope
+  targetId   String?    @db.Uuid
+  startsAt   DateTime?
+  endsAt     DateTime?
+  active     Boolean    @default(true)
+  createdAt  DateTime   @default(now())
+}
+
+/// Buying every item together takes discountFils off each complete set.
+model Bundle {
+  id            String       @id @default(uuid()) @db.Uuid
+  slug          String       @unique
+  nameEn        String
+  nameAr        String?
+  descriptionEn String?
+  descriptionAr String?
+  discountFils  Int
+  sortOrder     Int          @default(0)
+  active        Boolean      @default(true)
+  items         BundleItem[]
+}
+
+model BundleItem {
+  bundleId  String         @db.Uuid
+  variantId String         @db.Uuid
+  quantity  Int            @default(1)
+  bundle    Bundle         @relation(fields: [bundleId], references: [id], onDelete: Cascade)
+  variant   ProductVariant @relation(fields: [variantId], references: [id], onDelete: Restrict)
+
+  @@id([bundleId, variantId])
+}
+
+/// Only customers with a completed order for the product can write one.
+model Review {
+  id         String       @id @default(uuid()) @db.Uuid
+  productId  String       @db.Uuid
+  userId     String       @db.Uuid
+  rating     Int
+  title      String
+  body       String
+  status     ReviewStatus @default(PENDING)
+  storeReply String?
+  createdAt  DateTime     @default(now())
+  product    Product      @relation(fields: [productId], references: [id], onDelete: Cascade)
+  user       UserProfile  @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([productId, userId])
+  @@index([status, createdAt])
+}
+
+/// Cancellation, return and refund requests. Approving a refund request never moves money.
+model CustomerRequest {
+  id         String        @id @default(uuid()) @db.Uuid
+  orderId    String        @db.Uuid
+  type       RequestType
+  reason     String
+  status     RequestStatus @default(OPEN)
+  staffNote  String?
+  createdAt  DateTime      @default(now())
+  resolvedAt DateTime?
+  resolvedBy String?       @db.Uuid
+  order      Order         @relation(fields: [orderId], references: [id], onDelete: Restrict)
+
+  @@index([type, status, createdAt])
+  @@index([orderId])
+}
+
+model Shipment {
+  orderId        String   @id @db.Uuid
+  courier        String
+  trackingNumber String?
+  trackingUrl    String?
+  shippedAt      DateTime @default(now())
+  order          Order    @relation(fields: [orderId], references: [id], onDelete: Restrict)
+}
+
+/// Immutable tax invoice: seller details are copied in when it is issued.
+model Invoice {
+  orderId   String   @id @db.Uuid
+  number    String   @unique
+  issuedAt  DateTime @default(now())
+  legalName String
+  trn       String
+  addressEn String
+  order     Order    @relation(fields: [orderId], references: [id], onDelete: Restrict)
+}
+
+model ContentPage {
+  slug      String   @id
+  titleEn   String
+  titleAr   String?
+  bodyEn    String
+  bodyAr    String?
+  published Boolean  @default(false)
+  updatedAt DateTime @updatedAt
+}
+
+model RefillReminder {
+  id        String         @id @default(uuid()) @db.Uuid
+  userId    String         @db.Uuid
+  variantId String         @db.Uuid
+  remindAt  DateTime
+  sentAt    DateTime?
+  createdAt DateTime       @default(now())
+  user      UserProfile    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  variant   ProductVariant @relation(fields: [variantId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, variantId])
+  @@index([sentAt, remindAt])
+}
