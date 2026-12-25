@@ -36,6 +36,13 @@ enum ProductStatus {
   ARCHIVED
 }
 
+enum AdjustmentType {
+  RECEIVED
+  COUNT
+  DAMAGED
+  OTHER
+}
+
 enum StockMovementType {
   ADJUSTMENT
   RESERVE
@@ -121,6 +128,8 @@ model Session {
   tokenHash String      @id
   userId    String      @db.Uuid
   expiresAt DateTime
+  /// True once a code from the person's authenticator app was checked for this session.
+  mfa       Boolean     @default(false)
   createdAt DateTime    @default(now())
   user      UserProfile @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -129,6 +138,8 @@ model Session {
 }
 
 model Address {
+  /// Optional map position, "latitude,longitude".
+  coordinates   String?
   id            String      @id @default(uuid()) @db.Uuid
   userId        String      @db.Uuid
   recipientName String
@@ -180,49 +191,56 @@ model ProductCollection {
 }
 
 model Product {
-  reviews        Review[]
-  id             String              @id @default(uuid()) @db.Uuid
+  bestseller       Boolean             @default(false)
+  newArrival       Boolean             @default(false)
+  seoTitleAr       String?
+  seoDescriptionAr String?
+  reviews          Review[]
+  id               String              @id @default(uuid()) @db.Uuid
   /// Identifier used by the original static storefront; makes the import idempotent.
-  legacyId       String?             @unique
-  slug           String              @unique
-  status         ProductStatus       @default(DRAFT)
-  format         String
-  categoryId     String              @db.Uuid
-  nameEn         String
-  nameAr         String?
-  subtitleEn     String?
-  subtitleAr     String?
-  descriptionEn  String?
-  descriptionAr  String?
-  familyEn       String?
-  familyAr       String?
-  topNotesEn     String?
-  topNotesAr     String?
-  heartNotesEn   String?
-  heartNotesAr   String?
-  baseNotesEn    String?
-  baseNotesAr    String?
-  color          String?
-  highlight      String?
-  badgeEn        String?
-  badgeAr        String?
-  featured       Boolean             @default(false)
-  sortOrder      Int                 @default(0)
-  seoTitle       String?
-  seoDescription String?
-  createdAt      DateTime            @default(now())
-  updatedAt      DateTime            @updatedAt
-  category       Category            @relation(fields: [categoryId], references: [id])
-  variants       ProductVariant[]
-  images         ProductImage[]
-  collections    ProductCollection[]
-  wishlistItems  WishlistItem[]
+  legacyId         String?             @unique
+  slug             String              @unique
+  status           ProductStatus       @default(DRAFT)
+  format           String
+  categoryId       String              @db.Uuid
+  nameEn           String
+  nameAr           String?
+  subtitleEn       String?
+  subtitleAr       String?
+  descriptionEn    String?
+  descriptionAr    String?
+  familyEn         String?
+  familyAr         String?
+  topNotesEn       String?
+  topNotesAr       String?
+  heartNotesEn     String?
+  heartNotesAr     String?
+  baseNotesEn      String?
+  baseNotesAr      String?
+  color            String?
+  highlight        String?
+  badgeEn          String?
+  badgeAr          String?
+  featured         Boolean             @default(false)
+  sortOrder        Int                 @default(0)
+  seoTitle         String?
+  seoDescription   String?
+  createdAt        DateTime            @default(now())
+  updatedAt        DateTime            @updatedAt
+  category         Category            @relation(fields: [categoryId], references: [id])
+  variants         ProductVariant[]
+  images           ProductImage[]
+  collections      ProductCollection[]
+  wishlistItems    WishlistItem[]
 
   @@index([status, sortOrder])
   @@index([categoryId])
 }
 
 model ProductVariant {
+  imageId         String?            @db.Uuid
+  image           Media?             @relation(fields: [imageId], references: [id], onDelete: SetNull)
+  weightGrams     Int?
   bundleItems     BundleItem[]
   refillReminders RefillReminder[]
   id              String             @id @default(uuid()) @db.Uuid
@@ -249,8 +267,10 @@ model ProductVariant {
 }
 
 model Media {
-  id        String         @id @default(uuid()) @db.Uuid
-  key       String         @unique
+  variants  ProductVariant[]
+  bundles   Bundle[]
+  id        String           @id @default(uuid()) @db.Uuid
+  key       String           @unique
   url       String
   mime      String
   width     Int
@@ -258,7 +278,7 @@ model Media {
   bytes     Int
   altEn     String?
   altAr     String?
-  createdAt DateTime       @default(now())
+  createdAt DateTime         @default(now())
   products  ProductImage[]
 }
 
@@ -275,6 +295,8 @@ model ProductImage {
 
 /// available = onHand - reserved - allocated. CHECK constraints forbid overselling.
 model Inventory {
+  /// Set when staff were told this size is low; cleared once it is restocked.
+  lowNotifiedAt     DateTime?
   variantId         String         @id @db.Uuid
   onHand            Int            @default(0)
   reserved          Int            @default(0)
@@ -285,6 +307,8 @@ model Inventory {
 }
 
 model StockMovement {
+  /// Why staff changed the count; only on ADJUSTMENT rows.
+  adjustment  AdjustmentType?
   id          String            @id @default(uuid()) @db.Uuid
   variantId   String            @db.Uuid
   type        StockMovementType
@@ -300,6 +324,8 @@ model StockMovement {
 }
 
 model StockReservation {
+  /// Units put back on sale after a return. Never more than quantity.
+  restocked Int               @default(0)
   id        String            @id @default(uuid()) @db.Uuid
   orderId   String            @db.Uuid
   variantId String            @db.Uuid
@@ -350,6 +376,9 @@ model WishlistItem {
 
 /// A null charge means "not configured": checkout refuses it rather than treating it as free.
 model ShippingZone {
+  minSubtotalFils   Int?
+  restrictionsEn    String?
+  restrictionsAr    String?
   emirate           Emirate @id
   enabled           Boolean @default(false)
   standardFils      Int?
@@ -360,6 +389,7 @@ model ShippingZone {
 }
 
 model Order {
+  coordinates       String?
   couponCode        String?
   /// What made up discountFils when the order was placed.
   discounts         Json                 @default("[]")
@@ -399,6 +429,8 @@ model Order {
   vatFils           Int?
   vatRateBps        Int?
   pricesIncludeVat  Boolean?
+  /// Whether vatFils also covers the delivery charge.
+  deliveryTaxed     Boolean?
   totalFils         Int
   internalNotes     String?
   createdAt         DateTime             @default(now())
@@ -416,9 +448,10 @@ model Order {
 
 /// Immutable snapshot: later catalogue edits must not change past orders.
 model OrderItem {
-  id            String         @id @default(uuid()) @db.Uuid
-  orderId       String         @db.Uuid
-  variantId     String         @db.Uuid
+  requestItems  CustomerRequestItem[]
+  id            String                @id @default(uuid()) @db.Uuid
+  orderId       String                @db.Uuid
+  variantId     String                @db.Uuid
   sku           String
   nameEn        String
   nameAr        String?
@@ -427,8 +460,8 @@ model OrderItem {
   unitPriceFils Int
   quantity      Int
   lineTotalFils Int
-  order         Order          @relation(fields: [orderId], references: [id], onDelete: Restrict)
-  variant       ProductVariant @relation(fields: [variantId], references: [id], onDelete: Restrict)
+  order         Order                 @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  variant       ProductVariant        @relation(fields: [variantId], references: [id], onDelete: Restrict)
 
   @@index([orderId])
 }
@@ -512,6 +545,7 @@ model ContactMessage {
 enum CouponType {
   PERCENT
   FIXED
+  FREE_DELIVERY
 }
 
 enum OfferScope {
@@ -533,14 +567,23 @@ enum RequestType {
   REFUND
 }
 
+/// Cancellations and refunds end at APPROVED or REJECTED; an approved return continues to COMPLETED.
 enum RequestStatus {
-  OPEN
+  REQUESTED
+  UNDER_REVIEW
   APPROVED
   REJECTED
+  RECEIVED
+  INSPECTED
+  COMPLETED
 }
 
-/// value is a whole percentage for PERCENT and fils for FIXED.
+/// value is a whole percentage for PERCENT, fils for FIXED and 0 for FREE_DELIVERY. Empty lists mean every product.
 model Coupon {
+  description        String?
+  maxDiscountFils    Int?
+  productIds         String[]           @default([]) @db.Uuid
+  categoryIds        String[]           @default([]) @db.Uuid
   id                 String             @id @default(uuid()) @db.Uuid
   code               String             @unique
   type               CouponType
@@ -587,6 +630,10 @@ model Offer {
 
 /// Buying every item together takes discountFils off each complete set.
 model Bundle {
+  imageId       String?      @db.Uuid
+  image         Media?       @relation(fields: [imageId], references: [id], onDelete: SetNull)
+  startsAt      DateTime?
+  endsAt        DateTime?
   id            String       @id @default(uuid()) @db.Uuid
   slug          String       @unique
   nameEn        String
@@ -611,6 +658,7 @@ model BundleItem {
 
 /// Only customers with a completed order for the product can write one.
 model Review {
+  photos     Photo[]
   id         String       @id @default(uuid()) @db.Uuid
   productId  String       @db.Uuid
   userId     String       @db.Uuid
@@ -629,28 +677,66 @@ model Review {
 
 /// Cancellation, return and refund requests. Approving a refund request never moves money.
 model CustomerRequest {
-  id         String        @id @default(uuid()) @db.Uuid
-  orderId    String        @db.Uuid
-  type       RequestType
-  reason     String
-  status     RequestStatus @default(OPEN)
-  staffNote  String?
-  createdAt  DateTime      @default(now())
-  resolvedAt DateTime?
-  resolvedBy String?       @db.Uuid
-  order      Order         @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  /// What the customer's chosen items cost after discounts, worked out by the server.
+  requestedFils  Int?
+  /// What staff agreed can be given back. Recording it never moves money.
+  eligibleFils   Int?
+  /// How the customer is sending the goods back.
+  returnTracking String?
+  items          CustomerRequestItem[]
+  photos         Photo[]
+  id             String                @id @default(uuid()) @db.Uuid
+  orderId        String                @db.Uuid
+  type           RequestType
+  reason         String
+  status         RequestStatus         @default(REQUESTED)
+  staffNote      String?
+  createdAt      DateTime              @default(now())
+  resolvedAt     DateTime?
+  resolvedBy     String?               @db.Uuid
+  order          Order                 @relation(fields: [orderId], references: [id], onDelete: Restrict)
 
   @@index([type, status, createdAt])
   @@index([orderId])
 }
 
+model CustomerRequestItem {
+  requestId   String          @db.Uuid
+  orderItemId String          @db.Uuid
+  quantity    Int
+  /// How many of them passed inspection and went back on sale.
+  restocked   Int             @default(0)
+  request     CustomerRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  orderItem   OrderItem       @relation(fields: [orderItemId], references: [id], onDelete: Restrict)
+
+  @@id([requestId, orderItemId])
+  @@index([orderItemId])
+}
+
+/// A customer's photo of a review or return. Kept in private storage and served only through the API.
+model Photo {
+  id        String           @id @default(uuid()) @db.Uuid
+  key       String           @unique
+  reviewId  String?          @db.Uuid
+  requestId String?          @db.Uuid
+  createdAt DateTime         @default(now())
+  review    Review?          @relation(fields: [reviewId], references: [id], onDelete: Cascade)
+  request   CustomerRequest? @relation(fields: [requestId], references: [id], onDelete: Cascade)
+
+  @@index([reviewId])
+  @@index([requestId])
+}
+
 model Shipment {
-  orderId        String   @id @db.Uuid
-  courier        String
-  trackingNumber String?
-  trackingUrl    String?
-  shippedAt      DateTime @default(now())
-  order          Order    @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  courierReference  String?
+  estimatedDelivery DateTime? @db.Date
+  notes             String?
+  orderId           String    @id @db.Uuid
+  courier           String
+  trackingNumber    String?
+  trackingUrl       String?
+  shippedAt         DateTime  @default(now())
+  order             Order     @relation(fields: [orderId], references: [id], onDelete: Restrict)
 }
 
 /// Immutable tax invoice: seller details are copied in when it is issued.
@@ -665,16 +751,21 @@ model Invoice {
 }
 
 model ContentPage {
-  slug      String   @id
-  titleEn   String
-  titleAr   String?
-  bodyEn    String
-  bodyAr    String?
-  published Boolean  @default(false)
-  updatedAt DateTime @updatedAt
+  seoDescriptionEn String?
+  seoDescriptionAr String?
+  slug             String   @id
+  titleEn          String
+  titleAr          String?
+  bodyEn           String
+  bodyAr           String?
+  published        Boolean  @default(false)
+  updatedAt        DateTime @updatedAt
 }
 
 model RefillReminder {
+  /// Repeat every so many days; null reminds once.
+  everyDays Int?
+  pausedAt  DateTime?
   id        String         @id @default(uuid()) @db.Uuid
   userId    String         @db.Uuid
   variantId String         @db.Uuid

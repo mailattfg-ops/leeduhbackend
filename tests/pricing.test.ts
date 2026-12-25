@@ -4,7 +4,7 @@ import { settingSchemas } from '../src/modules/settings/settings.service.ts';
 
 const unset = settingSchemas.tax.parse({});
 const registered = (pricesIncludeVat: boolean) => settingSchemas.tax.parse({ status: 'REGISTERED', trn: '1'.repeat(15), legalName: 'Test LLC', pricesIncludeVat });
-const zone = { emirate: 'DUBAI', enabled: true, standardFils: 2_500, expressFils: 4_000, freeThresholdFils: 50_000, minDays: 1, maxDays: 2 } as const;
+const zone = { emirate: 'DUBAI', enabled: true, standardFils: 2_500, expressFils: 4_000, freeThresholdFils: 50_000, minDays: 1, maxDays: 2, minSubtotalFils: null, restrictionsEn: null, restrictionsAr: null } as const;
 const goods = (unitPriceFils: number, quantity = 1) => [{ variantId: 'v', unitPriceFils, quantity }];
 
 describe('order totals', () => {

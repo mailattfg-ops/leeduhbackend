@@ -7,7 +7,7 @@ import { browser, makeProduct, orderPayload, placeOrder, setZone, signedIn, subm
 
 const line = (id: string, unitPriceFils: number, quantity = 1): PromoLine => ({ variantId: id, productId: `p-${id}`, categoryId: 'cat', collectionIds: [], unitPriceFils, quantity });
 const offer = (percentOff: number, scope: Offer['scope'] = 'ALL', targetId: string | null = null): Offer => ({ id: randomUUID(), nameEn: 'Offer', nameAr: null, percentOff, scope, targetId, startsAt: null, endsAt: null, active: true, createdAt: new Date() });
-const coupon = (o: Partial<Coupon> = {}): Coupon => ({ id: randomUUID(), code: 'WELCOME', type: 'PERCENT', value: 10, minSubtotalFils: 0, maxUses: null, maxPerCustomer: null, combinesWithOffers: false, startsAt: null, endsAt: null, active: true, createdAt: new Date(), ...o });
+const coupon = (o: Partial<Coupon> = {}): Coupon => ({ id: randomUUID(), code: 'WELCOME', description: null, maxDiscountFils: null, productIds: [], categoryIds: [], type: 'PERCENT', value: 10, minSubtotalFils: 0, maxUses: null, maxPerCustomer: null, combinesWithOffers: false, startsAt: null, endsAt: null, active: true, createdAt: new Date(), ...o });
 const amounts = (r: ReturnType<typeof applyPromotions>) => r.discounts.map((d) => [d.kind, d.amountFils]);
 
 describe('promotion rules', () => {

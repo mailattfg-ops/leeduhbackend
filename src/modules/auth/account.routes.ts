@@ -5,6 +5,7 @@ import { idParam, ok, pageQuery, paginated } from '../../common/http.ts';
 import { db } from '../../config/database.ts';
 import { addressSchema, phone } from '../orders/order.service.ts';
 import { customerOrderInclude, toCustomerOrder } from '../orders/order.view.ts';
+import { getSetting } from '../settings/settings.service.ts';
 import { currentUser, endSession } from './session.ts';
 
 export const accountRoutes = Router();
@@ -77,11 +78,11 @@ accountRoutes.delete('/addresses/:id', async (req, res) => {
 });
 
 accountRoutes.get('/orders', async (req, res) => {
-  const page = pageQuery.parse(req.query);
+  const [page, policy] = [pageQuery.parse(req.query), await getSetting('returns')];
   const where = { userId: currentUser(req).id };
   const [orders, total] = await Promise.all([
     db.order.findMany({ where, include: customerOrderInclude, orderBy: { createdAt: 'desc' }, skip: (page.page - 1) * page.limit, take: page.limit }),
     db.order.count({ where }),
   ]);
-  paginated(res, orders.map(toCustomerOrder), total, page);
+  paginated(res, orders.map((o) => toCustomerOrder(o, policy)), total, page);
 });

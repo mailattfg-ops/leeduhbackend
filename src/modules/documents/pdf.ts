@@ -4,7 +4,8 @@ import { aed, dubaiDate } from '../../common/format.ts';
 import type { Invoice, Prisma } from '../../generated/prisma/client.ts';
 
 export type DocumentOrder = Prisma.OrderGetPayload<{ include: { items: true; shipment: true } }>;
-export type DocumentKind = 'summary' | 'packing-slip' | 'invoice';
+export type DocumentKind = 'summary' | 'packing-slip' | 'invoice' | 'credit-note';
+interface Credit { reason: string; amountFils: number; vatFils: number; items: DocumentOrder['items'] }
 
 // Cairo covers Latin and Arabic, so names print correctly in either script.
 const require = createRequire(import.meta.url);
@@ -28,7 +29,7 @@ export function visualOrder(text: string) {
   return runs.map((r) => (r.arabic ? r.words.join('\u00A0') : r.words.join(' '))).join('  ');
 }
 
-export function orderPdf(kind: DocumentKind, order: DocumentOrder, invoice?: Invoice): Promise<Buffer> {
+export function orderPdf(kind: DocumentKind, order: DocumentOrder, brand: { name: string; logo: Buffer | null }, invoice?: Invoice, credit?: Credit): Promise<Buffer> {
   const doc = new PDFDocument({ size: 'A4', margin: 48, info: { Title: `${order.reference} ${kind}` } });
   const chunks: Buffer[] = [];
   const done = new Promise<Buffer>((resolve, reject) => {
@@ -38,8 +39,13 @@ export function orderPdf(kind: DocumentKind, order: DocumentOrder, invoice?: Inv
   const line = (text: string, weight = 'regular', size = 10) => doc.font(weight).fontSize(size).text(visualOrder(text));
   const right = doc.page.width - 48;
 
-  line('LEEDUH', 'bold', 18);
-  if (invoice) {
+  if (brand.logo) doc.image(brand.logo, { fit: [140, 48] }).moveDown(0.5);
+  line(brand.name, 'bold', 18);
+  if (invoice && credit) {
+    line('Credit note: DRAFT', 'bold', 14);
+    line('Not a valid tax document. No refund has been paid.', 'bold');
+    for (const text of [`For invoice ${invoice.number} of ${dubaiDate(invoice.issuedAt)}`, invoice.legalName, invoice.addressEn, `TRN ${invoice.trn}`, `Reason: ${credit.reason}`]) if (text) line(text);
+  } else if (invoice) {
     line('Tax Invoice', 'bold', 14);
     for (const text of [`Invoice ${invoice.number}`, `Issued ${dubaiDate(invoice.issuedAt)}`, invoice.legalName, invoice.addressEn, `TRN ${invoice.trn}`]) if (text) line(text);
   } else {
@@ -84,13 +90,22 @@ export function orderPdf(kind: DocumentKind, order: DocumentOrder, invoice?: Inv
     doc.y = bottom + 8;
   };
   row(['Item', 'Qty', ...(priced ? ['Price', 'Amount'] : [])], 'bold');
-  for (const i of order.items) row([`${i.nameEn}, ${i.variantLabel} (${i.sku})`, String(i.quantity), ...(priced ? [aed(i.unitPriceFils), aed(i.lineTotalFils)] : [])]);
-  if (priced) {
-    const total = (label: string, value: number, weight?: string) => row([label, '', '', aed(value)], weight);
+  for (const i of credit?.items ?? order.items) row([`${i.nameEn}, ${i.variantLabel} (${i.sku})`, String(i.quantity), ...(priced ? [aed(i.unitPriceFils), aed(i.lineTotalFils)] : [])]);
+  const total = (label: string, value: number, weight?: string) => row([label, '', '', aed(value)], weight);
+  if (credit) {
+    total('Taxable amount', credit.amountFils - credit.vatFils);
+    total('VAT', credit.vatFils);
+    total('Amount to credit', credit.amountFils, 'bold');
+  } else if (priced) {
     total('Subtotal', order.subtotalFils);
     if (order.discountFils) total(`Discount${order.couponCode ? ` (${order.couponCode})` : ''}`, -order.discountFils);
     total('Delivery', order.shippingFils);
-    if (order.vatFils !== null && order.vatRateBps) total(`VAT ${order.vatRateBps / 100}%${order.pricesIncludeVat ? ' (included)' : ''}`, order.vatFils);
+    if (order.vatFils !== null && order.vatRateBps) {
+      const goods = order.subtotalFils - order.discountFils + (order.deliveryTaxed ? order.shippingFils : 0);
+      if (!order.deliveryTaxed && order.shippingFils) total('Delivery outside VAT', order.shippingFils);
+      total('Taxable amount', order.pricesIncludeVat ? goods - order.vatFils : goods);
+      total(`VAT ${order.vatRateBps / 100}%${order.pricesIncludeVat ? ' (included)' : ''}`, order.vatFils);
+    }
     total('Total', order.totalFils, 'bold');
   }
   doc.end();

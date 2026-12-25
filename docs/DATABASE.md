@@ -34,6 +34,10 @@ erDiagram
   Order ||--o{ CouponRedemption : uses
   Coupon ||--o{ CouponRedemption : counted
   Order ||--o{ CustomerRequest : about
+  CustomerRequest ||--o{ CustomerRequestItem : "asks about"
+  OrderItem ||--o{ CustomerRequestItem : in
+  CustomerRequest ||--o{ Photo : shows
+  Review ||--o{ Photo : shows
   Order ||--o| Shipment : ships
   Order ||--o| Invoice : billed
   Bundle ||--|{ BundleItem : contains

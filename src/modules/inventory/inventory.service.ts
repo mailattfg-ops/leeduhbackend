@@ -1,5 +1,6 @@
 import { conflict } from '../../common/errors.ts';
 import type { Tx } from '../../config/database.ts';
+import type { AdjustmentType } from '../../generated/prisma/enums.ts';
 
 interface Line {
   variantId: string;
@@ -43,14 +44,14 @@ export async function allocateStock(tx: Tx, orderId: string, actorId: string) {
   }
 }
 
-export async function adjustStock(tx: Tx, variantId: string, delta: number, reason: string, actorId: string) {
+export async function adjustStock(tx: Tx, variantId: string, delta: number, reason: string, actorId: string, adjustment: AdjustmentType = 'OTHER') {
   const rows = await tx.$queryRaw<{ onHand: number }[]>`
     UPDATE "Inventory" SET "onHand" = "onHand" + ${delta}, "updatedAt" = now()
     WHERE "variantId" = ${variantId}::uuid AND "onHand" + ${delta} >= "reserved" + "allocated"
     RETURNING "onHand"`;
   const row = rows[0];
   if (!row) throw conflict('INVALID_ADJUSTMENT', 'Stock cannot go below the quantity already held for orders');
-  await tx.stockMovement.create({ data: { variantId, quantity: delta, type: 'ADJUSTMENT', reason, actorId, onHandAfter: row.onHand } });
+  await tx.stockMovement.create({ data: { variantId, quantity: delta, type: 'ADJUSTMENT', adjustment, reason, actorId, onHandAfter: row.onHand } });
   return row.onHand;
 }
 
@@ -63,11 +64,20 @@ export async function dispatchStock(tx: Tx, orderId: string, actorId: string) {
   }
 }
 
-/** Returned goods that can be sold again. Flipping the reservation makes a second restock impossible. */
-export async function restock(tx: Tx, orderId: string, actorId: string) {
-  const rows = await tx.stockReservation.updateManyAndReturn({ where: { orderId, status: 'FULFILLED' }, data: { status: 'RELEASED' } });
-  for (const { variantId, quantity } of rows.toSorted((a, b) => a.variantId.localeCompare(b.variantId))) {
+/** Returned goods that can be sold again. The reservation remembers how many came back, so no unit is restocked twice. */
+export async function restockUnits(tx: Tx, orderId: string, lines: Line[], actorId: string) {
+  for (const { variantId, quantity } of lines.toSorted((a, b) => a.variantId.localeCompare(b.variantId))) {
+    const changed = await tx.$executeRaw`
+      UPDATE "StockReservation" SET "restocked" = "restocked" + ${quantity}
+      WHERE "orderId" = ${orderId}::uuid AND "variantId" = ${variantId}::uuid AND "status" = 'FULFILLED' AND "restocked" + ${quantity} <= "quantity"`;
+    if (!changed) throw conflict('ALREADY_RESTOCKED', 'More units than were shipped cannot go back into stock');
     const { onHand } = await tx.inventory.update({ where: { variantId }, data: { onHand: { increment: quantity } } });
     await tx.stockMovement.create({ data: { variantId, orderId, quantity, type: 'RESTOCK', onHandAfter: onHand, actorId } });
   }
+}
+
+/** The whole parcel came back: everything not already restocked. */
+export async function restock(tx: Tx, orderId: string, actorId: string) {
+  const rows = await tx.stockReservation.findMany({ where: { orderId, status: 'FULFILLED' } });
+  await restockUnits(tx, orderId, rows.map((r) => ({ variantId: r.variantId, quantity: r.quantity - r.restocked })).filter((r) => r.quantity > 0), actorId);
 }

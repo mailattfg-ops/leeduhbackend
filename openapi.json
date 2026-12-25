@@ -111,6 +111,10 @@
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 128
+                  },
+                  "code": {
+                    "type": "string",
+                    "pattern": "^\\d{6}$"
                   }
                 },
                 "required": [
@@ -609,6 +613,157 @@
         }
       }
     },
+    "/auth/mfa/enrol": {
+      "post": {
+        "summary": "Start two-step sign-in",
+        "tags": [
+          "auth"
+        ],
+        "x-access": "any staff",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "password": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
+                  }
+                },
+                "required": [
+                  "password"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {},
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/mfa/activate": {
+      "post": {
+        "summary": "Finish two-step sign-in with a first code",
+        "tags": [
+          "auth"
+        ],
+        "x-access": "any staff",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "password": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
+                  },
+                  "factorId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  },
+                  "code": {
+                    "type": "string",
+                    "pattern": "^\\d{6}$"
+                  }
+                },
+                "required": [
+                  "password",
+                  "factorId",
+                  "code"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {},
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/account": {
       "patch": {
         "summary": "Update the profile",
@@ -910,6 +1065,17 @@
                       }
                     ]
                   },
+                  "coordinates": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^-?\\d{1,2}(\\.\\d{1,6})?,-?\\d{1,3}(\\.\\d{1,6})?$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
                   "isDefault": {
                     "default": false,
                     "type": "boolean"
@@ -1067,6 +1233,17 @@
                       {
                         "type": "string",
                         "maxLength": 500
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "coordinates": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^-?\\d{1,2}(\\.\\d{1,6})?,-?\\d{1,3}(\\.\\d{1,6})?$"
                       },
                       {
                         "type": "null"
@@ -1360,6 +1537,10 @@
                     "type": "integer",
                     "minimum": 7,
                     "maximum": 365
+                  },
+                  "repeat": {
+                    "default": false,
+                    "type": "boolean"
                   }
                 },
                 "required": [
@@ -1408,6 +1589,82 @@
       }
     },
     "/account/reminders/{id}": {
+      "patch": {
+        "summary": "Pause or resume a reminder",
+        "tags": [
+          "account"
+        ],
+        "x-access": "customer",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "paused": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "paused"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {},
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
       "delete": {
         "summary": "Remove a refill reminder",
         "tags": [
@@ -1780,6 +2037,174 @@
                       "type": "string"
                     }
                   }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/products/{id}/reviews/mine/photos": {
+      "post": {
+        "summary": "Add a photo to my review",
+        "tags": [
+          "products"
+        ],
+        "x-access": "customer",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "image/*": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {},
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Remove the photos of my review",
+        "tags": [
+          "products"
+        ],
+        "x-access": "customer",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {},
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/photos/{id}": {
+      "get": {
+        "summary": "A customer photo; 404 unless it is approved, yours, or you handle it",
+        "tags": [
+          "photos"
+        ],
+        "x-access": "public",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Success",
+            "content": {
+              "image/webp": {
+                "schema": {
+                  "type": "string"
                 }
               }
             }
@@ -2182,6 +2607,37 @@
         }
       }
     },
+    "/share": {
+      "get": {
+        "summary": "Page preview for crawlers that do not run JavaScript",
+        "tags": [
+          "share"
+        ],
+        "x-access": "public",
+        "responses": {
+          "2XX": {
+            "description": "Success",
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/robots.txt": {
       "get": {
         "summary": "Robots file",
@@ -2422,6 +2878,82 @@
             }
           }
         ],
+        "responses": {
+          "2XX": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Cart"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/cart/items/{variantId}/swap": {
+      "post": {
+        "summary": "Change the size and keep the quantity",
+        "tags": [
+          "cart"
+        ],
+        "x-access": "public",
+        "parameters": [
+          {
+            "name": "variantId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "variantId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  }
+                },
+                "required": [
+                  "variantId"
+                ]
+              }
+            }
+          }
+        },
         "responses": {
           "2XX": {
             "description": "Success",
@@ -2850,6 +3382,17 @@
                             "type": "null"
                           }
                         ]
+                      },
+                      "coordinates": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "pattern": "^-?\\d{1,2}(\\.\\d{1,6})?,-?\\d{1,3}(\\.\\d{1,6})?$"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
                       }
                     },
                     "required": [
@@ -3022,6 +3565,31 @@
                     "type": "string",
                     "minLength": 3,
                     "maxLength": 1000
+                  },
+                  "items": {
+                    "default": [],
+                    "maxItems": 50,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "orderItemId": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "quantity": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 20
+                        }
+                      },
+                      "required": [
+                        "orderItemId",
+                        "quantity"
+                      ],
+                      "additionalProperties": false
+                    }
                   }
                 },
                 "required": [
@@ -3029,6 +3597,166 @@
                   "reason"
                 ],
                 "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Order"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/orders/{reference}/requests/{id}/tracking": {
+      "put": {
+        "summary": "Tracking number of an approved return",
+        "tags": [
+          "orders"
+        ],
+        "x-access": "public",
+        "parameters": [
+          {
+            "name": "reference",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "returnTracking": {
+                    "type": "string",
+                    "minLength": 3,
+                    "maxLength": 200
+                  }
+                },
+                "required": [
+                  "returnTracking"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Order"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/orders/{reference}/requests/{id}/photos": {
+      "post": {
+        "summary": "Add a photo to an open return request",
+        "tags": [
+          "orders"
+        ],
+        "x-access": "public",
+        "parameters": [
+          {
+            "name": "reference",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "image/*": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
               }
             }
           }
@@ -3603,6 +4331,105 @@
         }
       }
     },
+    "/admin/products/bulk": {
+      "post": {
+        "summary": "Change status or labels of many products",
+        "tags": [
+          "admin"
+        ],
+        "x-access": "products:write",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "ids": {
+                    "minItems": 1,
+                    "maxItems": 100,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    }
+                  },
+                  "set": {
+                    "type": "object",
+                    "properties": {
+                      "status": {
+                        "type": "string",
+                        "enum": [
+                          "DRAFT",
+                          "PUBLISHED",
+                          "ARCHIVED"
+                        ]
+                      },
+                      "featured": {
+                        "type": "boolean"
+                      },
+                      "bestseller": {
+                        "type": "boolean"
+                      },
+                      "newArrival": {
+                        "type": "boolean"
+                      }
+                    },
+                    "additionalProperties": false
+                  }
+                },
+                "required": [
+                  "ids",
+                  "set"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {},
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/admin/products/{id}": {
       "patch": {
         "summary": "Edit a product",
@@ -3805,6 +4632,12 @@
                   "featured": {
                     "type": "boolean"
                   },
+                  "bestseller": {
+                    "type": "boolean"
+                  },
+                  "newArrival": {
+                    "type": "boolean"
+                  },
                   "color": {
                     "anyOf": [
                       {
@@ -3861,6 +4694,33 @@
                         "type": "null"
                       }
                     ]
+                  },
+                  "seoTitleAr": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 5000
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "seoDescriptionAr": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 5000
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "format": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 60
                   }
                 },
                 "additionalProperties": false
@@ -4183,6 +5043,30 @@
                   },
                   "active": {
                     "type": "boolean"
+                  },
+                  "imageId": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "weightGrams": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 100000
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   }
                 },
                 "additionalProperties": false
@@ -4256,6 +5140,16 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "type": {
+                    "default": "OTHER",
+                    "type": "string",
+                    "enum": [
+                      "RECEIVED",
+                      "COUNT",
+                      "DAMAGED",
+                      "OTHER"
+                    ]
+                  },
                   "delta": {
                     "type": "integer",
                     "minimum": -100000,
@@ -4271,6 +5165,86 @@
                   "delta",
                   "reason"
                 ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {},
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/variants/{id}/threshold": {
+      "put": {
+        "summary": "Set the low-stock warning level",
+        "tags": [
+          "admin"
+        ],
+        "x-access": "inventory:write",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "lowStockThreshold": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 10000
+                  }
+                },
+                "required": [
+                  "lowStockThreshold"
+                ],
+                "additionalProperties": false
               }
             }
           }
@@ -5598,6 +6572,20 @@
                     "type": "string",
                     "format": "uri"
                   },
+                  "courierReference": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "estimatedDelivery": {
+                    "type": "string",
+                    "format": "date",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                  },
+                  "notes": {
+                    "type": "string",
+                    "maxLength": 500
+                  },
                   "reason": {
                     "type": "string",
                     "maxLength": 500
@@ -5608,6 +6596,109 @@
                 },
                 "required": [
                   "status"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {},
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/orders/{id}/shipment": {
+      "put": {
+        "summary": "Correct courier and tracking details",
+        "tags": [
+          "admin"
+        ],
+        "x-access": "orders:write",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "courier": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "trackingNumber": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "trackingUrl": {
+                    "type": "string",
+                    "format": "uri"
+                  },
+                  "courierReference": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "estimatedDelivery": {
+                    "type": "string",
+                    "format": "date",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                  },
+                  "notes": {
+                    "type": "string",
+                    "maxLength": 500
+                  }
+                },
+                "required": [
+                  "courier"
                 ],
                 "additionalProperties": false
               }
@@ -5778,9 +6869,55 @@
         }
       }
     },
+    "/admin/requests/{id}/credit-note": {
+      "get": {
+        "summary": "Draft credit note for an approved refund",
+        "tags": [
+          "admin"
+        ],
+        "x-access": "orders:read",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Success",
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/admin/requests/{id}/resolve": {
       "post": {
-        "summary": "Approve or reject a request",
+        "summary": "Move a request to its next step",
         "tags": [
           "admin"
         ],
@@ -5810,12 +6947,16 @@
                   "status": {
                     "type": "string",
                     "enum": [
+                      "REQUESTED",
+                      "UNDER_REVIEW",
                       "APPROVED",
-                      "REJECTED"
+                      "REJECTED",
+                      "RECEIVED",
+                      "INSPECTED",
+                      "COMPLETED"
                     ]
                   },
                   "staffNote": {
-                    "default": null,
                     "anyOf": [
                       {
                         "type": "string",
@@ -5825,6 +6966,35 @@
                         "type": "null"
                       }
                     ]
+                  },
+                  "eligibleFils": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "restock": {
+                    "maxItems": 50,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "orderItemId": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "quantity": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 1000
+                        }
+                      },
+                      "required": [
+                        "orderItemId",
+                        "quantity"
+                      ],
+                      "additionalProperties": false
+                    }
                   }
                 },
                 "required": [
@@ -6193,7 +7363,7 @@
     },
     "/admin/messages/{id}": {
       "patch": {
-        "summary": "Mark a message answered",
+        "summary": "Mark a message read or answered",
         "tags": [
           "admin"
         ],
@@ -6222,11 +7392,11 @@
                 "properties": {
                   "resolved": {
                     "type": "boolean"
+                  },
+                  "read": {
+                    "type": "boolean"
                   }
                 },
-                "required": [
-                  "resolved"
-                ],
                 "additionalProperties": false
               }
             }
@@ -6404,6 +7574,65 @@
         }
       }
     },
+    "/admin/staff/{id}/mfa": {
+      "delete": {
+        "summary": "Remove two-step sign-in for someone who lost their phone",
+        "tags": [
+          "admin"
+        ],
+        "x-access": "staff:write",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {},
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/admin/coupons": {
       "get": {
         "summary": "Coupons",
@@ -6474,17 +7703,63 @@
                     "type": "string",
                     "pattern": "^[A-Z0-9-]{3,40}$"
                   },
+                  "description": {
+                    "default": null,
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 2000
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
                   "type": {
                     "type": "string",
                     "enum": [
                       "PERCENT",
-                      "FIXED"
+                      "FIXED",
+                      "FREE_DELIVERY"
                     ]
                   },
                   "value": {
                     "type": "integer",
-                    "minimum": 1,
+                    "minimum": 0,
                     "maximum": 100000000
+                  },
+                  "maxDiscountFils": {
+                    "default": null,
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 9007199254740991
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "productIds": {
+                    "default": [],
+                    "maxItems": 200,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    }
+                  },
+                  "categoryIds": {
+                    "default": [],
+                    "maxItems": 50,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    }
                   },
                   "minSubtotalFils": {
                     "type": "integer",
@@ -6631,17 +7906,63 @@
                     "type": "string",
                     "pattern": "^[A-Z0-9-]{3,40}$"
                   },
+                  "description": {
+                    "default": null,
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 2000
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
                   "type": {
                     "type": "string",
                     "enum": [
                       "PERCENT",
-                      "FIXED"
+                      "FIXED",
+                      "FREE_DELIVERY"
                     ]
                   },
                   "value": {
                     "type": "integer",
-                    "minimum": 1,
+                    "minimum": 0,
                     "maximum": 100000000
+                  },
+                  "maxDiscountFils": {
+                    "default": null,
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 9007199254740991
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "productIds": {
+                    "default": [],
+                    "maxItems": 200,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    }
+                  },
+                  "categoryIds": {
+                    "default": [],
+                    "maxItems": 50,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    }
                   },
                   "minSubtotalFils": {
                     "type": "integer",
@@ -7313,6 +8634,43 @@
                       }
                     ]
                   },
+                  "imageId": {
+                    "default": null,
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "startsAt": {
+                    "default": null,
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "endsAt": {
+                    "default": null,
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
                   "discountFils": {
                     "type": "integer",
                     "minimum": 1,
@@ -7471,6 +8829,43 @@
                       {
                         "type": "string",
                         "maxLength": 2000
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "imageId": {
+                    "default": null,
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "startsAt": {
+                    "default": null,
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "endsAt": {
+                    "default": null,
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "date-time"
                       },
                       {
                         "type": "null"
@@ -8009,6 +9404,30 @@
                       }
                     ]
                   },
+                  "seoDescriptionEn": {
+                    "default": null,
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 300
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "seoDescriptionAr": {
+                    "default": null,
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 300
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
                   "published": {
                     "type": "boolean"
                   }
@@ -8203,6 +9622,76 @@
                         "default": "",
                         "type": "string",
                         "maxLength": 500
+                      },
+                      "nameEn": {
+                        "default": "",
+                        "type": "string",
+                        "maxLength": 500
+                      },
+                      "nameAr": {
+                        "default": "",
+                        "type": "string",
+                        "maxLength": 500
+                      },
+                      "logoUrl": {
+                        "default": "",
+                        "type": "string",
+                        "maxLength": 500,
+                        "pattern": "^$|^\\/(?!\\/)[\\w./%-]+$|^https:\\/\\/[^\\s\"'<>\\\\]+$"
+                      },
+                      "faviconUrl": {
+                        "default": "",
+                        "type": "string",
+                        "maxLength": 500,
+                        "pattern": "^$|^\\/(?!\\/)[\\w./%-]+$|^https:\\/\\/[^\\s\"'<>\\\\]+$"
+                      },
+                      "mapUrl": {
+                        "default": "",
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "const": ""
+                          },
+                          {
+                            "type": "string",
+                            "format": "uri"
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "titleEn": {
+                        "default": "",
+                        "type": "string",
+                        "maxLength": 500
+                      },
+                      "titleAr": {
+                        "default": "",
+                        "type": "string",
+                        "maxLength": 500
+                      },
+                      "descriptionEn": {
+                        "default": "",
+                        "type": "string",
+                        "maxLength": 500
+                      },
+                      "descriptionAr": {
+                        "default": "",
+                        "type": "string",
+                        "maxLength": 500
+                      },
+                      "imageUrl": {
+                        "default": "",
+                        "type": "string",
+                        "maxLength": 500,
+                        "pattern": "^$|^\\/(?!\\/)[\\w./%-]+$|^https:\\/\\/[^\\s\"'<>\\\\]+$"
+                      },
+                      "allowIndexing": {
+                        "default": true,
+                        "type": "boolean"
                       }
                     }
                   },
@@ -8298,6 +9787,10 @@
                         "default": true,
                         "type": "boolean"
                       },
+                      "deliveryTaxed": {
+                        "default": true,
+                        "type": "boolean"
+                      },
                       "trn": {
                         "default": "",
                         "type": "string",
@@ -8307,6 +9800,11 @@
                         "default": "",
                         "type": "string",
                         "maxLength": 500
+                      },
+                      "invoicePrefix": {
+                        "default": "INV-",
+                        "type": "string",
+                        "pattern": "^[A-Z0-9-]{1,10}$"
                       }
                     }
                   },
@@ -8338,6 +9836,120 @@
                       "showSets": {
                         "default": true,
                         "type": "boolean"
+                      },
+                      "recommendedTitleEn": {
+                        "default": "",
+                        "type": "string",
+                        "maxLength": 500
+                      },
+                      "recommendedTitleAr": {
+                        "default": "",
+                        "type": "string",
+                        "maxLength": 500
+                      },
+                      "categoriesTextEn": {
+                        "default": "",
+                        "type": "string",
+                        "maxLength": 500
+                      },
+                      "categoriesTextAr": {
+                        "default": "",
+                        "type": "string",
+                        "maxLength": 500
+                      },
+                      "setsTitleEn": {
+                        "default": "",
+                        "type": "string",
+                        "maxLength": 500
+                      },
+                      "setsTitleAr": {
+                        "default": "",
+                        "type": "string",
+                        "maxLength": 500
+                      },
+                      "collectionSlug": {
+                        "default": "",
+                        "type": "string",
+                        "maxLength": 120,
+                        "pattern": "^[a-z0-9-]*$"
+                      },
+                      "banners": {
+                        "default": [],
+                        "maxItems": 6,
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "imageUrl": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 500,
+                              "pattern": "^$|^\\/(?!\\/)[\\w./%-]+$|^https:\\/\\/[^\\s\"'<>\\\\]+$"
+                            },
+                            "mobileImageUrl": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 500,
+                              "pattern": "^$|^\\/(?!\\/)[\\w./%-]+$|^https:\\/\\/[^\\s\"'<>\\\\]+$"
+                            },
+                            "titleEn": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 500
+                            },
+                            "titleAr": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 500
+                            },
+                            "textEn": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 500
+                            },
+                            "textAr": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 500
+                            },
+                            "buttonEn": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 500
+                            },
+                            "buttonAr": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 500
+                            },
+                            "link": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 500,
+                              "pattern": "^$|^\\/(?![/\\\\])\\S*$|^https:\\/\\/\\S+$"
+                            }
+                          }
+                        }
+                      },
+                      "order": {
+                        "default": [
+                          "hero",
+                          "recommended",
+                          "categories",
+                          "collection",
+                          "sets"
+                        ],
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "enum": [
+                            "hero",
+                            "recommended",
+                            "categories",
+                            "collection",
+                            "sets"
+                          ]
+                        }
                       }
                     }
                   },
@@ -8348,6 +9960,31 @@
                         "default": "",
                         "type": "string",
                         "pattern": "^(G-[A-Z0-9]{4,20})?$"
+                      },
+                      "gtmId": {
+                        "default": "",
+                        "type": "string",
+                        "pattern": "^(GTM-[A-Z0-9]{4,12})?$"
+                      },
+                      "metaPixelId": {
+                        "default": "",
+                        "type": "string",
+                        "pattern": "^(\\d{10,20})?$"
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "bagReminders": {
+                        "default": false,
+                        "type": "boolean"
+                      },
+                      "bagReminderHours": {
+                        "default": 24,
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 168
                       }
                     }
                   },
@@ -8359,6 +9996,33 @@
                         "type": "integer",
                         "minimum": 1,
                         "maximum": 168
+                      },
+                      "orderPrefix": {
+                        "default": "LD",
+                        "type": "string",
+                        "pattern": "^[A-Z]{1,6}$"
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "enabled": {
+                        "default": true,
+                        "type": "boolean"
+                      },
+                      "windowDays": {
+                        "default": null,
+                        "anyOf": [
+                          {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 365
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
                       }
                     }
                   }
@@ -8539,6 +10203,43 @@
                         "type": "integer",
                         "minimum": 0,
                         "maximum": 60
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "minSubtotalFils": {
+                    "default": null,
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 9007199254740991
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "restrictionsEn": {
+                    "default": null,
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 5000
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "restrictionsAr": {
+                    "default": null,
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 5000
                       },
                       {
                         "type": "null"
@@ -9094,6 +10795,12 @@
           "featured": {
             "type": "boolean"
           },
+          "bestseller": {
+            "type": "boolean"
+          },
+          "newArrival": {
+            "type": "boolean"
+          },
           "offer": {
             "anyOf": [
               {
@@ -9138,6 +10845,18 @@
               "null"
             ]
           },
+          "seoTitleAr": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "seoDescriptionAr": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "images": {
             "type": "array",
             "items": {
@@ -9145,6 +10864,12 @@
               "properties": {
                 "url": {
                   "type": "string"
+                },
+                "srcSet": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
                 },
                 "width": {
                   "type": "integer",
@@ -9171,6 +10896,7 @@
               },
               "required": [
                 "url",
+                "srcSet",
                 "width",
                 "height",
                 "altEn",
@@ -9228,6 +10954,12 @@
                     }
                   ]
                 },
+                "imageUrl": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
                 "isDefault": {
                   "type": "boolean"
                 },
@@ -9246,6 +10978,7 @@
                 "priceFils",
                 "compareAtFils",
                 "offerPriceFils",
+                "imageUrl",
                 "isDefault",
                 "inStock",
                 "lowStock"
@@ -9279,9 +11012,13 @@
           "badgeEn",
           "badgeAr",
           "featured",
+          "bestseller",
+          "newArrival",
           "offer",
           "seoTitle",
           "seoDescription",
+          "seoTitleAr",
+          "seoDescriptionAr",
           "images",
           "variants"
         ],
@@ -9496,6 +11233,14 @@
                   "code": {
                     "type": "string"
                   },
+                  "type": {
+                    "type": "string",
+                    "enum": [
+                      "PERCENT",
+                      "FIXED",
+                      "FREE_DELIVERY"
+                    ]
+                  },
                   "problem": {
                     "anyOf": [
                       {
@@ -9504,7 +11249,9 @@
                           "INACTIVE",
                           "USED_UP",
                           "MINIMUM_NOT_MET",
-                          "NOT_COMBINABLE"
+                          "NOT_COMBINABLE",
+                          "NOT_ELIGIBLE",
+                          "STANDARD_ONLY"
                         ]
                       },
                       {
@@ -9515,6 +11262,7 @@
                 },
                 "required": [
                   "code",
+                  "type",
                   "problem"
                 ],
                 "additionalProperties": false
@@ -9527,6 +11275,9 @@
           "canSubmit": {
             "type": "boolean"
           },
+          "belowMinimum": {
+            "type": "boolean"
+          },
           "quoteHash": {
             "type": "string"
           }
@@ -9537,6 +11288,7 @@
           "discounts",
           "coupon",
           "canSubmit",
+          "belowMinimum",
           "quoteHash"
         ],
         "additionalProperties": false
@@ -9656,6 +11408,12 @@
                   "string",
                   "null"
                 ]
+              },
+              "coordinates": {
+                "type": [
+                  "string",
+                  "null"
+                ]
               }
             },
             "required": [
@@ -9668,7 +11426,8 @@
               "building",
               "apartment",
               "landmark",
-              "instructions"
+              "instructions",
+              "coordinates"
             ],
             "additionalProperties": false
           },
@@ -9781,13 +11540,27 @@
                   },
                   "shippedAt": {
                     "type": "string"
+                  },
+                  "estimatedDelivery": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "notes": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
                   }
                 },
                 "required": [
                   "courier",
                   "trackingNumber",
                   "trackingUrl",
-                  "shippedAt"
+                  "shippedAt",
+                  "estimatedDelivery",
+                  "notes"
                 ],
                 "additionalProperties": false
               },
@@ -9801,6 +11574,9 @@
             "items": {
               "type": "object",
               "properties": {
+                "id": {
+                  "type": "string"
+                },
                 "type": {
                   "type": "string",
                   "enum": [
@@ -9812,9 +11588,13 @@
                 "status": {
                   "type": "string",
                   "enum": [
-                    "OPEN",
+                    "REQUESTED",
+                    "UNDER_REVIEW",
                     "APPROVED",
-                    "REJECTED"
+                    "REJECTED",
+                    "RECEIVED",
+                    "INSPECTED",
+                    "COMPLETED"
                   ]
                 },
                 "reason": {
@@ -9822,13 +11602,50 @@
                 },
                 "createdAt": {
                   "type": "string"
+                },
+                "returnTracking": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "orderItemId": {
+                        "type": "string"
+                      },
+                      "quantity": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      }
+                    },
+                    "required": [
+                      "orderItemId",
+                      "quantity"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "photos": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
                 }
               },
               "required": [
+                "id",
                 "type",
                 "status",
                 "reason",
-                "createdAt"
+                "createdAt",
+                "returnTracking",
+                "items",
+                "photos"
               ],
               "additionalProperties": false
             }
@@ -9849,6 +11666,9 @@
             "items": {
               "type": "object",
               "properties": {
+                "id": {
+                  "type": "string"
+                },
                 "sku": {
                   "type": "string"
                 },
@@ -9887,6 +11707,7 @@
                 }
               },
               "required": [
+                "id",
                 "sku",
                 "nameEn",
                 "nameAr",
@@ -9952,31 +11773,93 @@
             "type": "object",
             "properties": {
               "announcementEn": {
-                "type": "string"
+                "default": "",
+                "type": "string",
+                "maxLength": 500
               },
               "announcementAr": {
-                "type": "string"
+                "default": "",
+                "type": "string",
+                "maxLength": 500
               },
               "contactEmail": {
-                "type": "string"
+                "default": "",
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "const": ""
+                  },
+                  {
+                    "type": "string",
+                    "format": "email",
+                    "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+                  }
+                ]
               },
               "contactPhone": {
-                "type": "string"
+                "default": "",
+                "type": "string",
+                "maxLength": 500
               },
               "whatsapp": {
-                "type": "string"
+                "default": "",
+                "type": "string",
+                "pattern": "^(\\+\\d{8,15})?$"
               },
               "addressEn": {
-                "type": "string"
+                "default": "",
+                "type": "string",
+                "maxLength": 500
               },
               "addressAr": {
-                "type": "string"
+                "default": "",
+                "type": "string",
+                "maxLength": 500
               },
               "hoursEn": {
-                "type": "string"
+                "default": "",
+                "type": "string",
+                "maxLength": 500
               },
               "hoursAr": {
-                "type": "string"
+                "default": "",
+                "type": "string",
+                "maxLength": 500
+              },
+              "nameEn": {
+                "default": "",
+                "type": "string",
+                "maxLength": 500
+              },
+              "nameAr": {
+                "default": "",
+                "type": "string",
+                "maxLength": 500
+              },
+              "logoUrl": {
+                "default": "",
+                "type": "string",
+                "maxLength": 500,
+                "pattern": "^$|^\\/(?!\\/)[\\w./%-]+$|^https:\\/\\/[^\\s\"'<>\\\\]+$"
+              },
+              "faviconUrl": {
+                "default": "",
+                "type": "string",
+                "maxLength": 500,
+                "pattern": "^$|^\\/(?!\\/)[\\w./%-]+$|^https:\\/\\/[^\\s\"'<>\\\\]+$"
+              },
+              "mapUrl": {
+                "default": "",
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "const": ""
+                  },
+                  {
+                    "type": "string",
+                    "format": "uri"
+                  }
+                ]
               }
             },
             "required": [
@@ -9988,7 +11871,12 @@
               "addressEn",
               "addressAr",
               "hoursEn",
-              "hoursAr"
+              "hoursAr",
+              "nameEn",
+              "nameAr",
+              "logoUrl",
+              "faviconUrl",
+              "mapUrl"
             ],
             "additionalProperties": false
           },
@@ -9996,19 +11884,69 @@
             "type": "object",
             "properties": {
               "instagram": {
-                "type": "string"
+                "default": "",
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "const": ""
+                  },
+                  {
+                    "type": "string",
+                    "format": "uri"
+                  }
+                ]
               },
               "facebook": {
-                "type": "string"
+                "default": "",
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "const": ""
+                  },
+                  {
+                    "type": "string",
+                    "format": "uri"
+                  }
+                ]
               },
               "tiktok": {
-                "type": "string"
+                "default": "",
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "const": ""
+                  },
+                  {
+                    "type": "string",
+                    "format": "uri"
+                  }
+                ]
               },
               "youtube": {
-                "type": "string"
+                "default": "",
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "const": ""
+                  },
+                  {
+                    "type": "string",
+                    "format": "uri"
+                  }
+                ]
               },
               "linkedin": {
-                "type": "string"
+                "default": "",
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "const": ""
+                  },
+                  {
+                    "type": "string",
+                    "format": "uri"
+                  }
+                ]
               }
             },
             "required": [
@@ -10024,22 +11962,149 @@
             "type": "object",
             "properties": {
               "heroTitleEn": {
-                "type": "string"
+                "default": "",
+                "type": "string",
+                "maxLength": 500
               },
               "heroTitleAr": {
-                "type": "string"
+                "default": "",
+                "type": "string",
+                "maxLength": 500
               },
               "showHero": {
+                "default": true,
                 "type": "boolean"
               },
               "showRecommended": {
+                "default": true,
                 "type": "boolean"
               },
               "showCategories": {
+                "default": true,
                 "type": "boolean"
               },
               "showSets": {
+                "default": true,
                 "type": "boolean"
+              },
+              "recommendedTitleEn": {
+                "default": "",
+                "type": "string",
+                "maxLength": 500
+              },
+              "recommendedTitleAr": {
+                "default": "",
+                "type": "string",
+                "maxLength": 500
+              },
+              "categoriesTextEn": {
+                "default": "",
+                "type": "string",
+                "maxLength": 500
+              },
+              "categoriesTextAr": {
+                "default": "",
+                "type": "string",
+                "maxLength": 500
+              },
+              "setsTitleEn": {
+                "default": "",
+                "type": "string",
+                "maxLength": 500
+              },
+              "setsTitleAr": {
+                "default": "",
+                "type": "string",
+                "maxLength": 500
+              },
+              "collectionSlug": {
+                "default": "",
+                "type": "string",
+                "maxLength": 120,
+                "pattern": "^[a-z0-9-]*$"
+              },
+              "banners": {
+                "default": [],
+                "maxItems": 6,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "imageUrl": {
+                      "default": "",
+                      "type": "string",
+                      "maxLength": 500,
+                      "pattern": "^$|^\\/(?!\\/)[\\w./%-]+$|^https:\\/\\/[^\\s\"'<>\\\\]+$"
+                    },
+                    "mobileImageUrl": {
+                      "default": "",
+                      "type": "string",
+                      "maxLength": 500,
+                      "pattern": "^$|^\\/(?!\\/)[\\w./%-]+$|^https:\\/\\/[^\\s\"'<>\\\\]+$"
+                    },
+                    "titleEn": {
+                      "default": "",
+                      "type": "string",
+                      "maxLength": 500
+                    },
+                    "titleAr": {
+                      "default": "",
+                      "type": "string",
+                      "maxLength": 500
+                    },
+                    "textEn": {
+                      "default": "",
+                      "type": "string",
+                      "maxLength": 500
+                    },
+                    "textAr": {
+                      "default": "",
+                      "type": "string",
+                      "maxLength": 500
+                    },
+                    "buttonEn": {
+                      "default": "",
+                      "type": "string",
+                      "maxLength": 500
+                    },
+                    "buttonAr": {
+                      "default": "",
+                      "type": "string",
+                      "maxLength": 500
+                    },
+                    "link": {
+                      "default": "",
+                      "type": "string",
+                      "maxLength": 500,
+                      "pattern": "^$|^\\/(?![/\\\\])\\S*$|^https:\\/\\/\\S+$"
+                    }
+                  },
+                  "required": [
+                    "imageUrl",
+                    "mobileImageUrl",
+                    "titleEn",
+                    "titleAr",
+                    "textEn",
+                    "textAr",
+                    "buttonEn",
+                    "buttonAr",
+                    "link"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "order": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "hero",
+                    "recommended",
+                    "categories",
+                    "collection",
+                    "sets"
+                  ]
+                }
               }
             },
             "required": [
@@ -10048,7 +12113,60 @@
               "showHero",
               "showRecommended",
               "showCategories",
-              "showSets"
+              "showSets",
+              "recommendedTitleEn",
+              "recommendedTitleAr",
+              "categoriesTextEn",
+              "categoriesTextAr",
+              "setsTitleEn",
+              "setsTitleAr",
+              "collectionSlug",
+              "banners",
+              "order"
+            ],
+            "additionalProperties": false
+          },
+          "seo": {
+            "type": "object",
+            "properties": {
+              "titleEn": {
+                "default": "",
+                "type": "string",
+                "maxLength": 500
+              },
+              "titleAr": {
+                "default": "",
+                "type": "string",
+                "maxLength": 500
+              },
+              "descriptionEn": {
+                "default": "",
+                "type": "string",
+                "maxLength": 500
+              },
+              "descriptionAr": {
+                "default": "",
+                "type": "string",
+                "maxLength": 500
+              },
+              "imageUrl": {
+                "default": "",
+                "type": "string",
+                "maxLength": 500,
+                "pattern": "^$|^\\/(?!\\/)[\\w./%-]+$|^https:\\/\\/[^\\s\"'<>\\\\]+$"
+              },
+              "allowIndexing": {
+                "default": true,
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "titleEn",
+              "titleAr",
+              "descriptionEn",
+              "descriptionAr",
+              "imageUrl",
+              "allowIndexing"
             ],
             "additionalProperties": false
           },
@@ -10056,11 +12174,25 @@
             "type": "object",
             "properties": {
               "gaMeasurementId": {
-                "type": "string"
+                "default": "",
+                "type": "string",
+                "pattern": "^(G-[A-Z0-9]{4,20})?$"
+              },
+              "gtmId": {
+                "default": "",
+                "type": "string",
+                "pattern": "^(GTM-[A-Z0-9]{4,12})?$"
+              },
+              "metaPixelId": {
+                "default": "",
+                "type": "string",
+                "pattern": "^(\\d{10,20})?$"
               }
             },
             "required": [
-              "gaMeasurementId"
+              "gaMeasurementId",
+              "gtmId",
+              "metaPixelId"
             ],
             "additionalProperties": false
           },
@@ -10170,6 +12302,30 @@
                       "type": "null"
                     }
                   ]
+                },
+                "minSubtotalFils": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "restrictionsEn": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "restrictionsAr": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
                 }
               },
               "required": [
@@ -10179,7 +12335,10 @@
                 "expressFils",
                 "freeThresholdFils",
                 "minDays",
-                "maxDays"
+                "maxDays",
+                "minSubtotalFils",
+                "restrictionsEn",
+                "restrictionsAr"
               ],
               "additionalProperties": false
             }
@@ -10189,6 +12348,7 @@
           "store",
           "social",
           "homepage",
+          "seo",
           "analytics",
           "googleSignIn",
           "orderRequestsEnabled",
@@ -10242,6 +12402,9 @@
             "items": {
               "type": "string"
             }
+          },
+          "needsMfa": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -10252,7 +12415,8 @@
           "locale",
           "marketingOptIn",
           "roles",
-          "permissions"
+          "permissions",
+          "needsMfa"
         ],
         "additionalProperties": false
       },
@@ -10307,6 +12471,12 @@
               "null"
             ]
           },
+          "coordinates": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "id": {
             "type": "string"
           },
@@ -10331,6 +12501,7 @@
           "apartment",
           "landmark",
           "instructions",
+          "coordinates",
           "id",
           "isDefault",
           "createdAt",
@@ -10363,6 +12534,12 @@
             ]
           },
           "descriptionAr": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "imageUrl": {
             "type": [
               "string",
               "null"
@@ -10540,6 +12717,12 @@
                     "featured": {
                       "type": "boolean"
                     },
+                    "bestseller": {
+                      "type": "boolean"
+                    },
+                    "newArrival": {
+                      "type": "boolean"
+                    },
                     "offer": {
                       "anyOf": [
                         {
@@ -10584,6 +12767,18 @@
                         "null"
                       ]
                     },
+                    "seoTitleAr": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "seoDescriptionAr": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
                     "images": {
                       "type": "array",
                       "items": {
@@ -10591,6 +12786,12 @@
                         "properties": {
                           "url": {
                             "type": "string"
+                          },
+                          "srcSet": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           },
                           "width": {
                             "type": "integer",
@@ -10617,6 +12818,7 @@
                         },
                         "required": [
                           "url",
+                          "srcSet",
                           "width",
                           "height",
                           "altEn",
@@ -10674,6 +12876,12 @@
                               }
                             ]
                           },
+                          "imageUrl": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
                           "isDefault": {
                             "type": "boolean"
                           },
@@ -10692,6 +12900,7 @@
                           "priceFils",
                           "compareAtFils",
                           "offerPriceFils",
+                          "imageUrl",
                           "isDefault",
                           "inStock",
                           "lowStock"
@@ -10725,9 +12934,13 @@
                     "badgeEn",
                     "badgeAr",
                     "featured",
+                    "bestseller",
+                    "newArrival",
                     "offer",
                     "seoTitle",
                     "seoDescription",
+                    "seoTitleAr",
+                    "seoDescriptionAr",
                     "images",
                     "variants"
                   ],
@@ -10750,6 +12963,7 @@
           "nameAr",
           "descriptionEn",
           "descriptionAr",
+          "imageUrl",
           "valueFils",
           "priceFils",
           "items"
@@ -10769,6 +12983,29 @@
             "type": "integer",
             "minimum": -9007199254740991,
             "maximum": 9007199254740991
+          },
+          "distribution": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "rating": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "count": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                }
+              },
+              "required": [
+                "rating",
+                "count"
+              ],
+              "additionalProperties": false
+            }
           },
           "items": {
             "type": "array",
@@ -10800,6 +13037,12 @@
                 },
                 "createdAt": {
                   "type": "string"
+                },
+                "photos": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
                 }
               },
               "required": [
@@ -10809,7 +13052,8 @@
                 "title",
                 "body",
                 "storeReply",
-                "createdAt"
+                "createdAt",
+                "photos"
               ],
               "additionalProperties": false
             }
@@ -10818,6 +13062,7 @@
         "required": [
           "average",
           "count",
+          "distribution",
           "items"
         ],
         "additionalProperties": false
@@ -10827,6 +13072,12 @@
         "properties": {
           "canReview": {
             "type": "boolean"
+          },
+          "photos": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           },
           "review": {
             "anyOf": [
@@ -10869,6 +13120,7 @@
         },
         "required": [
           "canReview",
+          "photos",
           "review"
         ],
         "additionalProperties": false
@@ -10881,6 +13133,24 @@
           },
           "remindAt": {
             "type": "string"
+          },
+          "everyDays": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "pausedAt": {
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "variant": {
             "type": "object",
@@ -10929,6 +13199,8 @@
         "required": [
           "id",
           "remindAt",
+          "everyDays",
+          "pausedAt",
           "variant"
         ],
         "additionalProperties": false
@@ -10957,6 +13229,18 @@
               "null"
             ]
           },
+          "seoDescriptionEn": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "seoDescriptionAr": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "updatedAt": {
             "type": "string"
           }
@@ -10967,6 +13251,8 @@
           "titleAr",
           "bodyEn",
           "bodyAr",
+          "seoDescriptionEn",
+          "seoDescriptionAr",
           "updatedAt"
         ],
         "additionalProperties": false

@@ -75,7 +75,7 @@ export const loadCart = (client: Tx, shopperId: string) =>
     orderBy: { createdAt: 'asc' },
     include: {
       variant: {
-        include: { inventory: true, product: { include: { collections: true, images: { include: { media: true }, orderBy: { sortOrder: 'asc' }, take: 1 } } } },
+        include: { inventory: true, image: true, product: { include: { collections: true, images: { include: { media: true }, orderBy: { sortOrder: 'asc' }, take: 1 } } } },
       },
     },
   });

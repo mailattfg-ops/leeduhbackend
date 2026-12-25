@@ -16,9 +16,11 @@ Available to buy = onHand − reserved − allocated. The database refuses any c
 | Staff confirm it | − | + | |
 | Request expires, or order is cancelled | − or | − | |
 | Paid order is shipped | | − | − |
-| Returned order is put back in stock (once) | | | + |
+| Whole parcel comes back, or inspected return units go back on sale | | | + |
 
 - Requests hold stock for 48 hours by default (Admin → Settings, 1 to 168 hours).
 - When several people order the last unit at the same moment, exactly one succeeds. A test covers this.
-- Staff adjustments need a reason and appear in the stock history with the person's name. They cannot cut into held stock.
+- No more units can go back than were shipped, even across several returns.
+- Each size has its own warning level. When available stock falls to it, the store's contact address gets one email, and another only after the size was restocked and falls again.
+- Staff adjustments need a type (received, recount, damaged, other) and a reason and appear in the stock history with the person's name. They cannot cut into held stock.
 - Imported products have zero stock because the original site had no stock figures.

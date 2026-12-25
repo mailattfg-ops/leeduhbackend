@@ -17,9 +17,18 @@ export interface FulfilmentInput {
   courier?: string | undefined;
   trackingNumber?: string | undefined;
   trackingUrl?: string | undefined;
+  courierReference?: string | undefined;
+  /** A calendar day, YYYY-MM-DD. */
+  estimatedDelivery?: string | undefined;
+  notes?: string | undefined;
   reason?: string | undefined;
   restock?: boolean | undefined;
 }
+
+export const shipmentData = (i: Omit<FulfilmentInput, 'status'>) => ({
+  trackingNumber: i.trackingNumber ?? null, trackingUrl: i.trackingUrl ?? null, courierReference: i.courierReference ?? null,
+  estimatedDelivery: i.estimatedDelivery ? new Date(i.estimatedDelivery) : null, notes: i.notes ?? null,
+});
 
 /** Manual courier flow. Only genuinely paid orders can enter it; the database enforces the same rule. */
 export async function changeFulfilment(tx: Tx, orderId: string, input: FulfilmentInput, actorId: string) {
@@ -32,10 +41,11 @@ export async function changeFulfilment(tx: Tx, orderId: string, input: Fulfilmen
   if (!next[order.fulfillmentStatus].includes(to)) throw conflict('INVALID_TRANSITION', `Delivery cannot go from ${order.fulfillmentStatus} to ${to}`);
   if (to === 'SHIPPED') {
     if (!input.courier) throw badRequest('COURIER_REQUIRED', 'Enter the courier name');
-    await tx.shipment.create({ data: { orderId, courier: input.courier, trackingNumber: input.trackingNumber ?? null, trackingUrl: input.trackingUrl ?? null } });
+    await tx.shipment.create({ data: { orderId, courier: input.courier, ...shipmentData(input) } });
     await dispatchStock(tx, orderId, actorId);
     await tx.notificationJob.create({ data: { dedupeKey: `order-shipped:${orderId}`, type: 'ORDER_SHIPPED', recipient: order.customerEmail, payload: { orderId } } });
   }
+  if (to === 'DELIVERED') await tx.notificationJob.create({ data: { dedupeKey: `order-delivered:${orderId}`, type: 'ORDER_DELIVERED', recipient: order.customerEmail, payload: { orderId } } });
   if (to === 'RETURNED' && input.restock) await restock(tx, orderId, actorId);
   await tx.orderStatusHistory.create({ data: { orderId, field: 'fulfillment', fromValue: order.fulfillmentStatus, toValue: to, actorId, reason: input.reason ?? null } });
   return tx.order.update({ where: { id: orderId }, data: { fulfillmentStatus: to } });

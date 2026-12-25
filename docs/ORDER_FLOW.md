@@ -29,4 +29,21 @@ One bag can have at most five open requests. `ORDER_REQUESTS_ENABLED=false` (the
 Sets first, then the best single offer for each remaining unit, then the coupon. A coupon skips units that are already reduced unless it is marked as combinable. Its minimum is checked after automatic discounts. Use limits hold even when orders arrive together, and a use is given back if the order is cancelled or expires.
 
 ## Customer requests
-Customers can ask for a cancellation, return or refund. Approving a cancellation cancels the order and frees the stock. Approving a refund records the decision only; no money moves.
+```mermaid
+stateDiagram-v2
+  [*] --> REQUESTED
+  REQUESTED --> UNDER_REVIEW
+  REQUESTED --> APPROVED
+  REQUESTED --> REJECTED
+  UNDER_REVIEW --> APPROVED
+  UNDER_REVIEW --> REJECTED
+  APPROVED --> RECEIVED: returns only
+  RECEIVED --> INSPECTED: staff say how many units are good
+  INSPECTED --> COMPLETED
+```
+
+- **Cancellation:** approving it cancels the order and frees the stock.
+- **Return:** for delivered orders, by item and quantity, with up to three photos. The return period is empty until the business decides it (Admin → Settings → Returns).
+- **Refund:** for paid orders that were cancelled or came back. Staff record an amount and can download a draft credit note. No money moves.
+
+Return photos are private: only the customer who sent them and staff can open them.

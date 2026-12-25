@@ -14,3 +14,9 @@
 | 10 | "Best seller" badges and ratings dropped | They came from invented sales figures |
 | 11 | Coffret line not imported | It is tied to engraving, which is excluded |
 | 12 | Prisma stays on version 7 | Moving to 8 is a breaking change. See Technical Debt in PROGRESS.md. |
+| 13 | Staff two-step sign-in is checked at each sign-in and nothing half-signed-in is stored | Fewer states that can go wrong |
+| 14 | A credit note is a draft PDF without a number | A numbered one is a tax document and needs a real refund |
+| 15 | One VAT rate for all goods, plus a switch for delivery | **Simpler than the brief.** No goods with another rate are known. |
+| 16 | Bag reminders are off by default | They are marketing messages and need the business's approval |
+| 17 | Courier details are typed in; no courier connection | No courier has been chosen |
+| 18 | Social apps get a small page made by the API | Link previews work without server rendering. The page has the same title, text and image that visitors see. |

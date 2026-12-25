@@ -98,7 +98,7 @@ catalogAdmin.delete('/collections/:id', requirePermission('products:write'), asy
 // Media ---------------------------------------------------------------------------------------
 catalogAdmin.get('/media', requirePermission('products:read'), async (req, res) => {
   const q = pageQuery.parse(req.query);
-  const [rows, total] = await Promise.all([db.media.findMany({ include: { _count: { select: { products: true } } }, orderBy: { createdAt: 'desc' }, skip: (q.page - 1) * q.limit, take: q.limit }), db.media.count()]);
+  const [rows, total] = await Promise.all([db.media.findMany({ include: { _count: { select: { products: true, variants: true, bundles: true } } }, orderBy: { createdAt: 'desc' }, skip: (q.page - 1) * q.limit, take: q.limit }), db.media.count()]);
   paginated(res, rows, total, q);
 });
 const altText = z.object({ altEn: z.string().trim().max(200).optional(), altAr: z.string().trim().max(200).optional() }).transform((a) => ({ altEn: a.altEn || null, altAr: a.altAr || null }));

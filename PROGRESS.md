@@ -5,7 +5,10 @@
 - **Current phase:** 18, deployment readiness
 - **Current module:** Waiting for live accounts
 - **Last updated:** 2026-12-25
-- **Current status:** Everything that can be built without live accounts is built and tested locally. Pushed to GitHub; not deployed.
+- **Current status:** Everything that can be built without live accounts and business decisions is built and tested locally. Not deployed.
+
+An earlier version of this file marked phases 5 to 16 as done although parts of the brief were missing. They were checked against the code and completed on 2026-12-25; see CHANGELOG.md.
+
 - **Current blockers:** Supabase, Google and Resend credentials; hosting accounts; the business facts under External Configuration Required
 - **Next task:** Create the staging Supabase project and test `AUTH_DRIVER=supabase` (docs/AUTHENTICATION.md)
 
@@ -14,20 +17,20 @@
 - [x] Phase 1: backend foundation
 - [-] Phase 2: database and migrations done; live Supabase project missing
 - [x] Phase 3: frontend foundation (frontend repository)
-- [-] Phase 4: sign-in, sessions and roles done and tested with the local driver; Supabase and Google untested live; staff two-step sign-in missing
+- [-] Phase 4: sign-in, sessions, roles and staff two-step sign-in done and tested with the local driver; Supabase and Google untested live
 - [x] Phase 5: catalogue
 - [x] Phase 6: inventory
 - [x] Phase 7: customer experience
 - [x] Phase 8: checkout and order requests
 - [x] Phase 9: admin
-- [x] Phase 10: shipping and documents (shipping reachable only for paid orders)
+- [x] Phase 10: shipping and documents (shipping reachable only for paid orders; no courier connection, because none is chosen)
 - [-] Phase 11: email queue and templates done; no email has been sent through Resend
 - [x] Phase 12: the six reported bugs, each with a regression test
 - [x] Phase 13: coupons, offers, sets
 - [-] Phase 14: English and Arabic done; Arabic needs a native reader, product descriptions have no Arabic
-- [-] Phase 15: reports, consent, sitemap and structured data done; pages are not pre-rendered
-- [-] Phase 16: scent finder and refill reminders done; sample sets have no feature of their own (staff can sell them as a set)
-- [-] Phase 17: automated tests pass; no load test, outside security test or full accessibility review
+- [-] Phase 15: reports, consent, sitemap and structured data and link previews done; pages are not pre-rendered
+- [-] Phase 16: scent finder and refill reminders done; sample sets have no feature of their own (staff can sell them as a set); the finder cannot ask about strength or occasion without product data
+- [-] Phase 17: automated tests, a short local load test and automatic accessibility checks pass; no outside security test or screen reader review
 - [-] Phase 18: CI passes on GitHub; hosting files written, never run on Render or Vercel
 - [!] Phase 19: payments, deferred by the owner
 
@@ -38,7 +41,6 @@ Accounts and roles, products, stock, bag, wishlist, coupons, offers, sets, order
 See docs/ARCHITECTURE.md. Every route is listed in docs/API.md.
 
 ## Pending Features
-- Two-step sign-in for staff
 - Shared rate-limit store (only needed for more than one server)
 - Full erasure of a customer's data, once the retention rule is decided
 
@@ -55,7 +57,7 @@ Loyalty points, referrals, gift wrapping, gift messages, engraving. Possible lat
 None known.
 
 ## Security Issues
-- Staff sign-in has no second step yet.
+- Two-step sign-in for staff is untested against live Supabase.
 - `npm audit` reports 4 high findings, all inside the Prisma command-line tool (see Technical Debt).
 
 ## Technical Debt
@@ -66,12 +68,17 @@ None known.
 ## Database Changes
 - `20261225000000_init`
 - `20261225120000_commerce`: promotions, reviews, requests, shipments, invoices, pages, reminders
+- `20261225180000_completion`: request items and states, private photos, coupon and set limits, delivery minimum and note, product labels, warning-level notices, message read state
 
 ## API Changes
-First version, `/api/v1`.
+`/api/v1`, now 130 routes. Changed answers: request states, dashboard, and `/admin/reports/sales` (`csv=<table>` replaces `format=csv`). The frontend must be deployed together with this version.
 
 ## Test Results
-2026-12-25, Windows 11, Node 26.13.1: 9 files, 61 tests passed. Type check and lint clean. The production build starts and answers, and refuses the local sign-in and storage drivers.
+2026-12-25, Windows 11, Node 26.13.1: 12 files, 75 tests passed. Type check and lint clean.
+
+Load, on one development computer with an almost empty shop: 9,039 requests from 40 visitors at once, no errors, 863 per second, 95% answered within 75 ms. This says nothing about the size of the live server.
+
+The production build starts and answers, and refuses the local sign-in and storage drivers.
 
 2026-12-25, GitHub Actions (Linux, Node 24), commit c0a819c: build, type check, lint and tests passed. The non-blocking `audit` job fails on the known Prisma findings (see Technical Debt).
 
@@ -85,13 +92,15 @@ See CHANGELOG.md.
 - VAT registration, TRN, legal name, and whether prices include VAT
 - Delivery charges per emirate, free-delivery amount, courier
 - Phone, email, address and social links
-- Cancellation, return, privacy and terms texts; return period
+- Cancellation, return, privacy and terms texts; return period (Admin → Settings → Returns)
+- Whether to send bag reminders (off), and their wording
+- Scent strength and occasion for each product, for the scent finder
 - Real stock for each size
 - How long requests may hold stock (48 hours assumed)
 - Permission to accept unpaid order requests in production
 
 ## Next Development Steps
-1. Staging Supabase: test registration, confirmation, reset, Google, uploads.
+1. Staging Supabase: create both buckets, switch on IP address forwarding, then test registration, confirmation, reset, two-step sign-in, Google and uploads.
 2. Enter the business facts in the admin.
 3. Verify the sending domain and send test emails to staff only.
 4. Deploy staging, run the checks in docs/DEPLOYMENT.md, and rehearse a restore.

@@ -7,8 +7,11 @@ import { idParam, ok, pageQuery, paginated } from '../../common/http.ts';
 import { db } from '../../config/database.ts';
 import type { Prisma } from '../../generated/prisma/client.ts';
 import { RequestStatus, RequestType, StaffRole } from '../../generated/prisma/enums.ts';
+import { creditNoteDraft } from '../documents/documents.service.ts';
+import { photoUrl } from '../media/photos.ts';
+import { identity } from '../auth/identity.ts';
 import { currentUser, requirePermission } from '../auth/session.ts';
-import { resolveRequest } from '../orders/requests.service.ts';
+import { nextRequestStatus, updateRequest } from '../orders/requests.service.ts';
 
 export const customersAdmin = Router();
 const summary = { id: true, email: true, fullName: true, phone: true, locale: true, marketingOptIn: true, disabledAt: true, createdAt: true, _count: { select: { orders: true } } } as const;
@@ -51,17 +54,29 @@ customersAdmin.get('/requests', requirePermission('orders:read'), async (req, re
   const q = pageQuery.extend({ type: z.enum(RequestType).optional(), status: z.enum(RequestStatus).optional() }).parse(req.query);
   const where = { ...(q.type && { type: q.type }), ...(q.status && { status: q.status }) };
   const [rows, total] = await Promise.all([
-    db.customerRequest.findMany({ where, include: { order: { select: { reference: true, customerName: true, status: true, financialStatus: true, fulfillmentStatus: true, totalFils: true } } }, orderBy: { createdAt: 'desc' }, skip: (q.page - 1) * q.limit, take: q.limit }),
+    db.customerRequest.findMany({ where, include: {
+      order: { select: { reference: true, customerName: true, status: true, financialStatus: true, fulfillmentStatus: true, totalFils: true } },
+      items: { include: { orderItem: { select: { nameEn: true, variantLabel: true, sku: true } } } }, photos: { select: { id: true } },
+    }, orderBy: { createdAt: 'desc' }, skip: (q.page - 1) * q.limit, take: q.limit }),
     db.customerRequest.count({ where }),
   ]);
-  paginated(res, rows, total, q);
+  paginated(res, rows.map(({ photos, ...r }) => ({ ...r, photos: photos.map((p) => photoUrl(p.id)), next: nextRequestStatus(r) })), total, q);
 });
-export const resolveBody = z.strictObject({ status: z.enum(['APPROVED', 'REJECTED']), staffNote: z.string().trim().max(1000).nullable().default(null) });
+/** `eligibleFils` belongs to approving a refund, `restock` to finishing the inspection of a return. */
+export const resolveBody = z.strictObject({
+  status: z.enum(RequestStatus), staffNote: z.string().trim().max(1000).nullable().optional(), eligibleFils: z.number().int().min(0).optional(),
+  restock: z.array(z.strictObject({ orderItemId: z.uuid(), quantity: z.number().int().min(0).max(1000) })).max(50).optional(),
+});
 customersAdmin.post('/requests/:id/resolve', requirePermission('orders:write'), async (req, res) => {
-  const { status, staffNote } = resolveBody.parse(req.body);
-  const request = await resolveRequest(idParam(req), status, staffNote, currentUser(req).id);
-  await audit(db, req, 'REQUEST_RESOLVE', 'CustomerRequest', request.id, undefined, { status, type: request.type });
+  const input = resolveBody.parse(req.body);
+  const request = await updateRequest(idParam(req), input, currentUser(req).id);
+  await audit(db, req, 'REQUEST_UPDATE', 'CustomerRequest', request.id, undefined, { ...input, type: request.type });
   ok(res, request, 'Request updated');
+});
+
+customersAdmin.get('/requests/:id/credit-note', requirePermission('orders:read'), async (req, res) => {
+  const { filename, pdf } = await creditNoteDraft(idParam(req));
+  res.attachment(filename).type('application/pdf').send(pdf);
 });
 
 // Contact messages ----------------------------------------------------------------------------
@@ -71,10 +86,10 @@ customersAdmin.get('/messages', requirePermission('support:read'), async (req, r
   const [rows, total] = await Promise.all([db.contactMessage.findMany({ where, orderBy: { createdAt: 'desc' }, skip: (q.page - 1) * q.limit, take: q.limit }), db.contactMessage.count({ where })]);
   paginated(res, rows, total, q);
 });
-export const messageBody = z.strictObject({ resolved: z.boolean() });
+export const messageBody = z.strictObject({ resolved: z.boolean(), read: z.boolean() }).partial();
 customersAdmin.patch('/messages/:id', requirePermission('support:write'), async (req, res) => {
-  const { resolved } = messageBody.parse(req.body);
-  ok(res, await db.contactMessage.update({ where: { id: idParam(req) }, data: { readAt: new Date(), resolvedAt: resolved ? new Date() : null } }), 'Message updated');
+  const { resolved, read } = messageBody.parse(req.body);
+  ok(res, await db.contactMessage.update({ where: { id: idParam(req) }, data: { ...(read !== undefined && { readAt: read ? new Date() : null }), ...(resolved !== undefined && { readAt: new Date(), resolvedAt: resolved ? new Date() : null }) } }), 'Message updated');
 });
 
 // Staff ---------------------------------------------------------------------------------------
@@ -98,4 +113,13 @@ customersAdmin.put('/staff', requirePermission('staff:write'), async (req, res) 
     await audit(tx, req, 'STAFF_ROLES', 'UserProfile', user.id, { roles: user.roles.map((r) => r.role) }, { roles });
   });
   ok(res, null, 'Staff access saved. They need to sign in again.');
+});
+/** They sign in with their password alone once more, and must set up a new phone before the admin area opens. */
+customersAdmin.delete('/staff/:id/mfa', requirePermission('staff:write'), async (req, res) => {
+  const id = idParam(req);
+  if (!(await db.userRole.count({ where: { userId: id } }))) throw notFound('Staff member');
+  await identity.resetMfa(id);
+  await db.session.deleteMany({ where: { userId: id } });
+  await audit(db, req, 'MFA_RESET', 'UserProfile', id);
+  ok(res, null, 'Two-step sign-in was reset. They need to set it up again.');
 });

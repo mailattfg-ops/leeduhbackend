@@ -1,12 +1,14 @@
 import { Router, type Request } from 'express';
 import { z } from 'zod';
-import { AppError, notFound } from '../../common/errors.ts';
+import { AppError, conflict, notFound } from '../../common/errors.ts';
 import { idParam, ok } from '../../common/http.ts';
 import { db } from '../../config/database.ts';
 import { Emirate, RequestType } from '../../generated/prisma/enums.ts';
 import { limiter } from '../../middleware/security.ts';
-import { attachCoupon, activeOffers } from '../promotions/promotions.service.ts';
-import { createRequest } from '../orders/requests.service.ts';
+import { attachCoupon, activeOffers, running } from '../promotions/promotions.service.ts';
+import { addPhoto, photoBody } from '../media/photos.ts';
+import { createRequest, isOpen } from '../orders/requests.service.ts';
+import { getSetting } from '../settings/settings.service.ts';
 import { productInclude, toPublicProduct } from '../catalog/catalog.service.ts';
 import { orderRequestSchema, quoteCart, submitOrder } from '../orders/order.service.ts';
 import { customerOrderInclude, toCustomerOrder } from '../orders/order.view.ts';
@@ -17,8 +19,8 @@ export const shopperRoutes = Router();
 const quoteQuery = z.object({ emirate: z.enum(Emirate).optional(), method: z.enum(['standard', 'express']).default('standard') });
 async function cartView(shopperId: string | undefined, query: unknown = {}) {
   const { emirate, method } = quoteQuery.parse(query);
-  const { items, totals, discounts, coupon, canSubmit, quoteHash } = await quoteCart(db, shopperId, emirate, method);
-  return { items, totals, discounts, coupon, canSubmit, quoteHash };
+  const { items, totals, discounts, coupon, canSubmit, belowMinimum, quoteHash } = await quoteCart(db, shopperId, emirate, method);
+  return { items, totals, discounts, coupon, canSubmit, belowMinimum, quoteHash };
 }
 
 shopperRoutes.get('/cart', async (req, res) => ok(res, await cartView((await findShopper(req))?.id, req.query)));
@@ -30,6 +32,20 @@ shopperRoutes.post('/cart/items', async (req, res) => {
   const shopper = await ensureShopper(req, res);
   await setCartItem(shopper.id, body.variantId, body.quantity, 'add');
   ok(res, await cartView(shopper.id), 'Added to bag');
+});
+
+/** Swaps one size for another and keeps the quantity; the old line stays if the new size cannot be added. */
+export const cartSwapBody = z.object({ variantId: z.uuid() });
+shopperRoutes.post('/cart/items/:variantId/swap', async (req, res) => {
+  const [from, { variantId: to }] = [idParam(req, 'variantId'), cartSwapBody.parse(req.body)];
+  const shopper = await findShopper(req);
+  const line = shopper && (await db.cartItem.findUnique({ where: { shopperId_variantId: { shopperId: shopper.id, variantId: from } }, include: { variant: true } }));
+  if (!line || !(await db.productVariant.count({ where: { id: to, productId: line.variant.productId } }))) throw notFound('Product');
+  if (from !== to) {
+    await setCartItem(shopper.id, to, line.quantity, 'add');
+    await db.cartItem.deleteMany({ where: { shopperId: shopper.id, variantId: from } });
+  }
+  ok(res, await cartView(shopper.id));
 });
 
 export const cartQuantityBody = z.object({ quantity });
@@ -60,7 +76,7 @@ shopperRoutes.delete('/cart/coupon', async (req, res) => {
 
 /** Adds every item of a bundle; the discount appears once the full set is in the bag. */
 shopperRoutes.post('/bundles/:id/add', async (req, res) => {
-  const bundle = await db.bundle.findFirst({ where: { id: idParam(req), active: true }, include: { items: true } });
+  const bundle = await db.bundle.findFirst({ where: { id: idParam(req), ...running() }, include: { items: true } });
   if (!bundle) throw notFound('Set');
   const shopper = await ensureShopper(req, res);
   for (const item of bundle.items) await setCartItem(shopper.id, item.variantId, item.quantity, 'add');
@@ -108,13 +124,39 @@ async function ownOrder(req: Request) {
   if (!owns) throw notFound('Order');
   return order;
 }
-shopperRoutes.get('/orders/:reference', async (req, res) => ok(res, toCustomerOrder(await ownOrder(req))));
+const orderView = async (req: Request) => toCustomerOrder(await ownOrder(req), await getSetting('returns'));
+shopperRoutes.get('/orders/:reference', async (req, res) => ok(res, await orderView(req)));
 
-export const customerRequestBody = z.strictObject({ type: z.enum(RequestType), reason: z.string().trim().min(3).max(1000) });
+/** Items are required for a return. A refund without items asks for the whole order. */
+export const customerRequestBody = z.strictObject({
+  type: z.enum(RequestType), reason: z.string().trim().min(3).max(1000),
+  items: z.array(z.strictObject({ orderItemId: z.uuid(), quantity })).max(50).default([]),
+});
 shopperRoutes.post('/orders/:reference/requests', limiter(20, 60), async (req, res) => {
-  const { type, reason } = customerRequestBody.parse(req.body);
-  await createRequest(await ownOrder(req), type, reason);
-  ok(res, toCustomerOrder(await ownOrder(req)), 'We have received your request and will reply soon.', 201);
+  const body = customerRequestBody.parse(req.body);
+  await createRequest((await ownOrder(req)).id, body, await getSetting('returns'));
+  ok(res, await orderView(req), 'We have received your request and will reply soon.', 201);
+});
+
+async function ownRequest(req: Request) {
+  const id = idParam(req);
+  const request = (await ownOrder(req)).requests.find((r) => r.id === id);
+  if (!request) throw notFound('Request');
+  return request;
+}
+export const returnTrackingBody = z.strictObject({ returnTracking: z.string().trim().min(3).max(200) });
+shopperRoutes.put('/orders/:reference/requests/:id/tracking', async (req, res) => {
+  const { returnTracking } = returnTrackingBody.parse(req.body);
+  const { id } = await ownRequest(req);
+  const { count } = await db.customerRequest.updateMany({ where: { id, type: 'RETURN', status: 'APPROVED' }, data: { returnTracking } });
+  if (!count) throw conflict('NOT_ALLOWED', 'This is not possible for the order in its current state');
+  ok(res, await orderView(req), 'Saved');
+});
+shopperRoutes.post('/orders/:reference/requests/:id/photos', limiter(20, 60), photoBody, async (req, res) => {
+  const request = await ownRequest(req);
+  if (request.type !== 'RETURN' || !isOpen(request.status)) throw conflict('NOT_ALLOWED', 'This is not possible for the order in its current state');
+  await addPhoto({ requestId: request.id }, req.body);
+  ok(res, await orderView(req), 'Photo added', 201);
 });
 
 /** Puts whatever is still sold back in the bag at today's prices and says what was left out. */

@@ -19,6 +19,8 @@ export const phone = z.string().trim().regex(/^\+?[\d\s()-]{7,20}$/, 'Enter a va
 export const addressSchema = z.object({
   recipientName: line(), phone, emirate: z.enum(Emirate), city: line(), area: line(), street: line(200), building: line(),
   apartment: optionalLine(), landmark: optionalLine(200), instructions: optionalLine(500),
+  /** Taken from the browser only when the customer presses "use my location". */
+  coordinates: z.string().regex(/^-?\d{1,2}(\.\d{1,6})?,-?\d{1,3}(\.\d{1,6})?$/, 'Enter a valid position').nullish().transform((v) => v ?? null),
 });
 export const orderRequestSchema = z.object({
   customer: z.object({ fullName: line(), email: z.email().toLowerCase(), phone }),
@@ -30,6 +32,7 @@ export const orderRequestSchema = z.object({
 export type OrderRequest = z.infer<typeof orderRequestSchema>;
 
 const MAX_OPEN_REQUESTS = 5;
+const imageOf = ({ variant }: Pick<CartLine, 'variant'>) => variant.image?.url ?? variant.product.images[0]?.media.url ?? null;
 const isBuyable = (item: CartLine) => item.variant.active && item.variant.product.status === 'PUBLISHED';
 
 /** Prices the stored bag with current catalogue data; nothing from the browser is trusted. */
@@ -45,7 +48,7 @@ export async function quoteCart(client: Tx, shopperId: string | undefined, emira
     nameAr: item.variant.product.nameAr,
     labelEn: item.variant.labelEn,
     labelAr: item.variant.labelAr,
-    imageUrl: item.variant.product.images[0]?.media.url ?? null,
+    imageUrl: imageOf(item),
     unitPriceFils: item.variant.priceFils,
     quantity: item.quantity,
     lineTotalFils: item.variant.priceFils * item.quantity,
@@ -63,10 +66,12 @@ export async function quoteCart(client: Tx, shopperId: string | undefined, emira
     await activeBundles(client), await activeOffers(client), blocked ? null : coupon,
   );
   const discounts: Discount[] = promo.discounts;
-  const totals = calculateTotals(priced, tax, zone, method, discounts.reduce((sum, d) => sum + d.amountFils, 0));
-  const couponView = coupon && { code: coupon.code, problem: blocked ?? promo.couponProblem };
-  const canSubmit = items.length > 0 && totals.shippingFils !== null && items.every((i) => i.quantity <= i.available);
-  return { items, totals, discounts, coupon: couponView, appliedCoupon: couponView && !couponView.problem ? coupon : null, canSubmit, quoteHash: quoteHash(priced, totals), cart, tax };
+  const totals = calculateTotals(priced, tax, zone, method, discounts.reduce((sum, d) => sum + d.amountFils, 0), promo.freeDelivery);
+  const problem = blocked ?? promo.couponProblem ?? (promo.freeDelivery && method === 'express' ? ('STANDARD_ONLY' as const) : null);
+  const couponView = coupon && { code: coupon.code, type: coupon.type, problem };
+  const belowMinimum = Boolean(zone?.minSubtotalFils && totals.subtotalFils - totals.discountFils < zone.minSubtotalFils);
+  const canSubmit = items.length > 0 && totals.shippingFils !== null && !belowMinimum && items.every((i) => i.quantity <= i.available);
+  return { items, totals, discounts, coupon: couponView, appliedCoupon: couponView && !couponView.problem ? coupon : null, canSubmit, belowMinimum, quoteHash: quoteHash(priced, totals), cart, tax };
 }
 
 export async function submitOrder(shopperId: string, userId: string | null, idempotencyKey: string, input: OrderRequest) {
@@ -91,18 +96,20 @@ export async function submitOrder(shopperId: string, userId: string | null, idem
       const quote = await quoteCart(tx, shopperId, input.address.emirate, input.deliveryMethod);
       if (!quote.items.length) throw badRequest('EMPTY_BAG', 'Your bag is empty');
       if (quote.totals.shippingFils === null) throw badRequest('DELIVERY_UNAVAILABLE', 'Delivery is not available for this emirate and method');
+      if (quote.belowMinimum) throw badRequest('BELOW_MINIMUM', 'Your order is below the minimum for this emirate');
       if (!quote.canSubmit) throw conflict('INSUFFICIENT_STOCK', 'An item in your bag just sold out or has fewer left');
       if (quote.quoteHash !== input.quoteHash) throw conflict('QUOTE_CHANGED', 'Prices or delivery changed. Please review your order again.');
 
       const coupon = quote.appliedCoupon;
       if (coupon) await assertCustomerLimit(tx, coupon, input.customer.email, userId);
 
+      const { reservationHours, orderPrefix } = await getSetting('checkout', tx);
       const [{ n } = { n: 0n }] = await tx.$queryRaw<{ n: bigint }[]>`SELECT nextval('order_reference_seq') AS n`;
       const { phone: recipientPhone, ...address } = input.address;
       const { subtotalFils, discountFils, shippingFils, vatFils, pricesIncludeVat, totalFils } = quote.totals;
       const order = await tx.order.create({
         data: {
-          reference: `LD-${new Date().getUTCFullYear()}-${n}`,
+          reference: `${orderPrefix}-${new Date().getUTCFullYear()}-${n}`,
           shopperId, userId, idempotencyKey, requestHash,
           customerName: input.customer.fullName, customerEmail: input.customer.email, customerPhone: input.customer.phone,
           locale: input.locale, ...address, recipientPhone, deliveryMethod: input.deliveryMethod,
@@ -111,16 +118,16 @@ export async function submitOrder(shopperId: string, userId: string | null, idem
           ...(coupon && { redemption: { create: { couponId: coupon.id, customerEmail: input.customer.email, userId } } }),
           vatRateBps: quote.tax.status === 'REGISTERED' ? quote.tax.rateBps : null,
           pricesIncludeVat: quote.tax.status === 'REGISTERED' ? pricesIncludeVat : null,
+          deliveryTaxed: quote.tax.status === 'REGISTERED' ? quote.tax.deliveryTaxed : null,
           items: {
             create: quote.cart.map(({ variant, quantity }) => ({
               variantId: variant.id, sku: variant.sku, nameEn: variant.product.nameEn, nameAr: variant.product.nameAr, variantLabel: variant.labelEn,
-              imageUrl: variant.product.images[0]?.media.url ?? null, unitPriceFils: variant.priceFils, quantity, lineTotalFils: variant.priceFils * quantity,
+              imageUrl: imageOf({ variant }), unitPriceFils: variant.priceFils, quantity, lineTotalFils: variant.priceFils * quantity,
             })),
           },
           history: { create: { field: 'status', toValue: 'REQUESTED', actorId: userId } },
         },
       });
-      const { reservationHours } = await getSetting('checkout', tx);
       await reserveStock(tx, order.id, quote.cart, new Date(Date.now() + reservationHours * 3_600_000));
       await tx.notificationJob.create({
         data: { dedupeKey: `order-requested:${order.id}`, type: 'ORDER_REQUESTED', recipient: order.customerEmail, payload: { orderId: order.id } },
@@ -160,7 +167,7 @@ export async function changeOrderStatus(tx: Tx, orderId: string, to: OrderStatus
     await releaseStock(tx, orderId, actorId ?? undefined);
     await tx.couponRedemption.updateMany({ where: { orderId, releasedAt: null }, data: { releasedAt: new Date() } });
   }
-  if (to === 'CONFIRMED' || to === 'CANCELLED') await tx.notificationJob.create({ data: { dedupeKey: `order-${to.toLowerCase()}:${orderId}`, type: `ORDER_${to}`, recipient: order.customerEmail, payload: { orderId } } });
+  if (to === 'CONFIRMED' || to === 'CANCELLED' || to === 'EXPIRED') await tx.notificationJob.create({ data: { dedupeKey: `order-${to.toLowerCase()}:${orderId}`, type: `ORDER_${to}`, recipient: order.customerEmail, payload: { orderId } } });
   await tx.orderStatusHistory.create({ data: { orderId, field: 'status', fromValue: order.status, toValue: to, actorId, reason: reason ?? null } });
   return tx.order.update({ where: { id: orderId }, data: { status: to } });
 }

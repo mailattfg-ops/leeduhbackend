@@ -47,6 +47,8 @@ it('ships, delivers, reviews and restocks a paid order exactly once', async () =
   await go.delivery({ status: 'DELIVERED' }).expect(200);
   await go.status('COMPLETED').expect(200);
   expect((await customer.get(`/orders/${order.reference}`)).body.data).toMatchObject({ shipment: { courier: 'Test Courier' }, allowedRequests: ['RETURN'] });
+  await staff.put(`/admin/orders/${order.id}/shipment`, { courier: 'Test Courier', trackingNumber: 'T2', estimatedDelivery: '2030-01-02' }).expect(200);
+  expect((await customer.get(`/orders/${order.reference}`)).body.data.shipment).toMatchObject({ trackingNumber: 'T2' });
 
   await customer.put(`/products/${product.id}/reviews/mine`, review).expect(202);
   const reviews = async () => (await browser().get(`/products/${product.id}/reviews`)).body.data;
@@ -114,6 +116,7 @@ it('sends each email once, retries failures and drops stale news', async () => {
 it('reminds about an old bag once, and only with consent', async () => {
   await db.notificationJob.deleteMany();
   const { variant } = await makeProduct();
+  await db.storeSetting.create({ data: { key: 'marketing', value: { bagReminders: true } } });
   const [yes, no] = [await signedIn('Opted In'), await signedIn('Opted Out')];
   await yes.patch('/account', { marketingOptIn: true }).expect(200);
   for (const c of [yes, no]) await c.post('/cart/items', { variantId: variant.id }).expect(200);

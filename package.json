@@ -60,6 +60,7 @@
     "db:migrate": "prisma migrate deploy",
     "import:catalogue": "tsx scripts/import-catalogue.ts",
     "staff:owner": "tsx scripts/create-owner.ts",
+    "staff:reset-mfa": "tsx scripts/reset-mfa.ts",
     "e2e:server": "tsx scripts/e2e-server.ts",
     "openapi": "tsx scripts/openapi.ts"
   }

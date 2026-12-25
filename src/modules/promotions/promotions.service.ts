@@ -3,14 +3,14 @@ import { db, type Tx } from '../../config/database.ts';
 import type { Coupon } from '../../generated/prisma/client.ts';
 import type { PromoBundle } from './promotions.ts';
 
-const running = (now = new Date()) => ({
+export const running = (now = new Date()) => ({
   active: true,
   AND: [{ OR: [{ startsAt: null }, { startsAt: { lte: now } }] }, { OR: [{ endsAt: null }, { endsAt: { gt: now } }] }],
 });
 
 export const activeOffers = (client: Tx = db) => client.offer.findMany({ where: running() });
 export const activeBundles = (client: Tx = db): Promise<PromoBundle[]> =>
-  client.bundle.findMany({ where: { active: true }, include: { items: true }, orderBy: [{ sortOrder: 'asc' }, { id: 'asc' }] });
+  client.bundle.findMany({ where: running(), include: { items: true }, orderBy: [{ sortOrder: 'asc' }, { id: 'asc' }] });
 
 /** Why a stored coupon cannot be used right now, or null. The order-size rules live in applyPromotions. */
 export async function couponProblem(client: Tx, coupon: Coupon): Promise<'INACTIVE' | 'USED_UP' | null> {

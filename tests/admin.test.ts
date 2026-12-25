@@ -95,7 +95,7 @@ describe('content and reports', () => {
     const { days, products, emirates } = (await staff.get(`/admin/reports/sales?from=${day}&to=${day}`).expect(200)).body.data;
     expect(days).toEqual([{ day, orders: 1, requestedFils: order.totalFils, paidOrders: 0, paidFils: 0 }]);
     expect([products[0].quantity, emirates]).toEqual([1, [{ emirate: 'DUBAI', orders: 1 }]]);
-    expect((await staff.get(`/admin/reports/sales?from=${day}&to=${day}&format=csv`)).text).toContain(`${day},1,305,0,0`);
+    expect((await staff.get(`/admin/reports/sales?from=${day}&to=${day}&csv=days`)).text).toContain(`${day},1,305,0,0`);
     await staff.get('/admin/reports/sales?from=2026-02-01&to=2026-01-01').expect(400);
   });
 

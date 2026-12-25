@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { ok } from '../../common/http.ts';
 import { db } from '../../config/database.ts';
 import { limiter } from '../../middleware/security.ts';
+import { getSetting } from '../settings/settings.service.ts';
 import { phone } from '../orders/order.service.ts';
 
 export const publicRoutes = Router();
@@ -20,7 +21,9 @@ publicRoutes.post('/subscribers', limiter(5, 60), async (req, res) => {
 export const unsubscribeBody = z.object({ token: z.uuid() });
 publicRoutes.post('/subscribers/unsubscribe', limiter(20, 60), async (req, res) => {
   const { token } = unsubscribeBody.parse(req.body);
-  await db.subscriber.updateMany({ where: { unsubscribeToken: token }, data: { unsubscribedAt: new Date() } });
+  const left = await db.subscriber.updateManyAndReturn({ where: { unsubscribeToken: token }, data: { unsubscribedAt: new Date() } });
+  // Leaving the newsletter also stops the reminders their account may have agreed to.
+  await db.userProfile.updateMany({ where: { email: { in: left.map((s) => s.email) } }, data: { marketingOptIn: false } });
   ok(res, null, 'You have been unsubscribed.');
 });
 
@@ -28,6 +31,10 @@ export const contactBody = z.object({ fullName: text(120), email, phone: phone.n
 publicRoutes.post('/contact', limiter(5, 60), async (req, res) => {
   // "website" is a hidden field people never see; bots that fill it get a normal-looking answer.
   const { website, ...data } = contactBody.parse(req.body);
-  if (!website) await db.contactMessage.create({ data: { ...data, phone: data.phone ?? null } });
+  if (!website) {
+    const { id } = await db.contactMessage.create({ data: { ...data, phone: data.phone ?? null } });
+    const { contactEmail } = await getSetting('store');
+    if (contactEmail) await db.notificationJob.create({ data: { dedupeKey: `contact:${id}`, type: 'CONTACT_MESSAGE_STAFF', recipient: contactEmail, payload: { messageId: id } } });
+  }
   ok(res, null, 'Thank you. We will reply soon.', 202);
 });

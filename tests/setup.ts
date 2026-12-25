@@ -19,6 +19,7 @@ Object.assign(process.env, {
   DATABASE_URL: pgUrl(port, name),
   FRONTEND_URL: 'http://localhost:5173',
   AUTH_DRIVER: 'local',
+  STAFF_MFA_REQUIRED: 'false',
   ORDER_REQUESTS_ENABLED: 'true',
 });
 

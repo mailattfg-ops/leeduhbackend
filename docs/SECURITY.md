@@ -6,6 +6,8 @@
 | Stolen or fixed sessions | Random token in an HttpOnly, Secure (production), SameSite=Lax cookie. Only its SHA-256 hash is stored. A new token is issued at every sign-in. Customers 30 days, staff 12 hours. |
 | Requests forged from other sites | Every write must carry an allowed `Origin` |
 | Password guessing | 10 sign-in attempts per 15 minutes per address, and the same answer for a wrong email or password |
+| Stolen staff password | Staff also need a code from an authenticator app. Production cannot switch this off. |
+| Customer photos | Kept in a private bucket. Return photos open only for their customer and staff; review photos become public when staff approve the review. |
 | Finding out who has an account | Registration and reset answer the same for known and unknown emails |
 | Reading other people's data | Ownership is checked in the query; others get 404 |
 | Self-made administrators | Roles are read only from the database. Only an owner changes them, and the last owner cannot be removed. |
@@ -31,7 +33,7 @@
 The source is `src/modules/auth/permissions.ts`. Tests call every admin route as a guest and as a customer and expect a refusal.
 
 ## Not in place yet
-- Two-step sign-in for staff. It needs the live Supabase project. Set it up before launch.
+- Two-step sign-in has been tested only with the local sign-in driver, not with a live Supabase project.
 - Rate limits are kept in memory, so each server instance counts separately. Move them to a shared store before running more than one.
 - No outside security test has been done.
 - Privacy: a customer can close an account, which blocks access. Full erasure and the retention period need a decision from the business and its legal adviser.

@@ -3,12 +3,12 @@
 Nothing is deployed yet. Do every step on staging first.
 
 ## Order of work
-1. **Supabase**: one project for staging and one for production. Create a public bucket named `media`. Follow [AUTHENTICATION.md](AUTHENTICATION.md).
+1. **Supabase**: one project for staging and one for production. Create a public bucket named `media` and a **private** bucket named `customer-photos`. Follow [AUTHENTICATION.md](AUTHENTICATION.md).
 2. **API**: apply `render.yaml` in Render, or use Railway with the same commands.
 3. **Website**: put the API address in the frontend's `vercel.json` and deploy it.
 4. Set `FRONTEND_URL` on the API to the exact website address, and redeploy.
 5. Import the catalogue once, from your machine with the production `DATABASE_URL`: run `npm run import:catalogue` to preview, then add `-- --apply`. The product photos are served by the website under `/images`.
-6. Create the owner account.
+6. Create the owner account and set up its two-step sign-in.
 7. Run the checks below.
 
 ## Environment
@@ -23,6 +23,8 @@ Nothing is deployed yet. Do every step on staging first.
 | `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY` | From Supabase; the last one is secret |
 | `EMAIL_DRIVER` | `off` until the sending domain is verified, then `resend` with `RESEND_API_KEY` and `EMAIL_FROM` |
 | `ORDER_REQUESTS_ENABLED` | `false` until the business approves unpaid orders |
+| `STAFF_MFA_REQUIRED` | Leave unset (true). Production refuses `false`. |
+| `SUPABASE_MEDIA_BUCKET`, `SUPABASE_PRIVATE_BUCKET` | Only if the buckets have other names |
 | `GOOGLE_AUTH_ENABLED` | `false` until tested |
 
 ## Things to know
@@ -35,6 +37,9 @@ Nothing is deployed yet. Do every step on staging first.
 - `/sitemap.xml` and `/robots.txt` open on the website address.
 - A customer account cannot open `/admin`.
 - Upload a photo; it appears on the product.
+- A return photo opens for its customer and for staff, and answers 404 in a private window.
+- Staff are asked for a code at sign-in.
+- Send a product link in WhatsApp or check it with a preview tool, in both languages. The rewrite must keep `?lang=ar`; this can only be tested on Vercel.
 
 ## Going back
 Redeploy the previous version from the host's dashboard. Migrations are not reversed automatically, so keep them compatible with the previous version.

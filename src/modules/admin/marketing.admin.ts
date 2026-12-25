@@ -8,6 +8,7 @@ import { db, type Tx } from '../../config/database.ts';
 import type { Offer } from '../../generated/prisma/client.ts';
 import { CouponType, OfferScope, ReviewStatus } from '../../generated/prisma/enums.ts';
 import { env } from '../../config/env.ts';
+import { photoUrl } from '../media/photos.ts';
 import { requirePermission } from '../auth/session.ts';
 
 export const marketingAdmin = Router();
@@ -20,10 +21,12 @@ const ORDER_MESSAGE = 'The end must be after the start';
 // Coupons -------------------------------------------------------------------------------------
 export const couponBody = z
   .strictObject({
-    code: z.string().trim().toUpperCase().regex(/^[A-Z0-9-]{3,40}$/, 'Use letters, numbers and hyphens'), type: z.enum(CouponType), value: z.number().int().min(1).max(100_000_000),
+    code: z.string().trim().toUpperCase().regex(/^[A-Z0-9-]{3,40}$/, 'Use letters, numbers and hyphens'), description: optionalText.default(null), type: z.enum(CouponType), value: z.number().int().min(0).max(100_000_000),
+    maxDiscountFils: z.number().int().min(1).nullable().default(null), productIds: z.array(z.uuid()).max(200).default([]), categoryIds: z.array(z.uuid()).max(50).default([]),
     minSubtotalFils: z.number().int().min(0), maxUses: z.number().int().min(1).nullable(), maxPerCustomer: z.number().int().min(1).nullable(), combinesWithOffers: z.boolean(), startsAt: when, endsAt: when, active: z.boolean(),
   })
   .refine((c) => c.type !== 'PERCENT' || c.value <= 100, { path: ['value'], message: 'A percentage cannot be above 100' })
+  .refine((c) => (c.type === 'FREE_DELIVERY') === (c.value === 0), { path: ['value'], message: 'Enter a value; free delivery has none' })
   .refine(inOrder, { path: ['endsAt'], message: ORDER_MESSAGE });
 
 marketingAdmin.get('/coupons', read, async (_req, res) => {
@@ -75,15 +78,15 @@ marketingAdmin.delete('/offers/:id', write, async (req, res) => {
 // Bundles -------------------------------------------------------------------------------------
 export const bundleBody = z.strictObject({
   slug: z.string().trim().max(120).regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, 'Use lowercase letters, numbers and hyphens'), nameEn: z.string().trim().min(1).max(120), nameAr: z.string().trim().max(120).nullable(), descriptionEn: optionalText, descriptionAr: optionalText,
-  discountFils: z.number().int().min(1), sortOrder: z.number().int().min(0), active: z.boolean(), items: z.array(z.strictObject({ variantId: z.uuid(), quantity: z.number().int().min(1).max(20) })).min(1).max(12),
-});
+  imageId: z.uuid().nullable().default(null), startsAt: when.default(null), endsAt: when.default(null), discountFils: z.number().int().min(1), sortOrder: z.number().int().min(0), active: z.boolean(), items: z.array(z.strictObject({ variantId: z.uuid(), quantity: z.number().int().min(1).max(20) })).min(1).max(12),
+}).refine(inOrder, { path: ['endsAt'], message: ORDER_MESSAGE });
 async function checkBundle(tx: Tx, { items, discountFils }: z.infer<typeof bundleBody>) {
   const variants = await tx.productVariant.findMany({ where: { id: { in: items.map((i) => i.variantId) } } });
   if (variants.length !== items.length) throw badRequest('INVALID_ITEMS', 'Choose each product size once');
   const value = items.reduce((sum, i) => sum + (variants.find((v) => v.id === i.variantId)?.priceFils ?? 0) * i.quantity, 0);
   if (discountFils >= value) throw badRequest('INVALID_DISCOUNT', 'The saving must be smaller than the value of the set');
 }
-const bundleInclude = { items: { include: { variant: { select: { id: true, labelEn: true, sku: true, priceFils: true, product: { select: { nameEn: true } } } } } } } as const;
+const bundleInclude = { image: true, items: { include: { variant: { select: { id: true, labelEn: true, sku: true, priceFils: true, product: { select: { nameEn: true } } } } } } } as const;
 marketingAdmin.get('/bundles', read, async (_req, res) => ok(res, await db.bundle.findMany({ include: bundleInclude, orderBy: { sortOrder: 'asc' } })));
 marketingAdmin.post('/bundles', write, async (req, res) => {
   const body = bundleBody.parse(req.body);
@@ -110,10 +113,10 @@ marketingAdmin.get('/reviews', read, async (req, res) => {
   const q = pageQuery.extend({ status: z.enum(ReviewStatus).optional() }).parse(req.query);
   const where = q.status ? { status: q.status } : {};
   const [rows, total] = await Promise.all([
-    db.review.findMany({ where, include: { product: { select: { nameEn: true } }, user: { select: { fullName: true } } }, orderBy: { createdAt: 'desc' }, skip: (q.page - 1) * q.limit, take: q.limit }),
+    db.review.findMany({ where, include: { product: { select: { nameEn: true } }, user: { select: { fullName: true } }, photos: { select: { id: true } } }, orderBy: { createdAt: 'desc' }, skip: (q.page - 1) * q.limit, take: q.limit }),
     db.review.count({ where }),
   ]);
-  paginated(res, rows, total, q);
+  paginated(res, rows.map((r) => ({ ...r, photos: r.photos.map((p) => photoUrl(p.id)) })), total, q);
 });
 export const reviewPatch = z.strictObject({ status: z.enum(ReviewStatus), storeReply: optionalText }).partial();
 marketingAdmin.patch('/reviews/:id', write, async (req, res) => {
@@ -134,7 +137,7 @@ marketingAdmin.get('/subscribers/export', requirePermission('customers:export'),
 });
 
 // Content pages -------------------------------------------------------------------------------
-export const pageBody = z.strictObject({ titleEn: z.string().trim().min(1).max(160), titleAr: z.string().trim().max(160).nullable(), bodyEn: z.string().trim().min(1).max(60_000), bodyAr: z.string().trim().max(60_000).nullable(), published: z.boolean() });
+export const pageBody = z.strictObject({ titleEn: z.string().trim().min(1).max(160), titleAr: z.string().trim().max(160).nullable(), bodyEn: z.string().trim().min(1).max(60_000), bodyAr: z.string().trim().max(60_000).nullable(), seoDescriptionEn: z.string().trim().max(300).nullable().default(null), seoDescriptionAr: z.string().trim().max(300).nullable().default(null), published: z.boolean() });
 marketingAdmin.get('/pages', read, async (_req, res) => ok(res, await db.contentPage.findMany({ orderBy: { slug: 'asc' } })));
 marketingAdmin.put('/pages/:slug', write, async (req, res) => {
   const slug = z.string().max(80).regex(/^[a-z0-9]+(-[a-z0-9]+)*$/).parse(req.params['slug']);

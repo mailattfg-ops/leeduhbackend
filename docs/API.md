@@ -23,6 +23,8 @@ Base path `/api/v1`. The full contract, with every body and response, is [`opena
 | POST | `/auth/forgot-password` | Send a reset link |
 | POST | `/auth/reset-password` | Set a new password from a reset link |
 | POST | `/auth/change-password` | Change password and end other sessions |
+| POST | `/auth/mfa/enrol` | Start two-step sign-in |
+| POST | `/auth/mfa/activate` | Finish two-step sign-in with a first code |
 | PATCH | `/account` | Update the profile |
 | POST | `/account/deactivate` | Close the account |
 | GET | `/account/addresses` | Saved addresses |
@@ -32,12 +34,16 @@ Base path `/api/v1`. The full contract, with every body and response, is [`opena
 | GET | `/account/orders` | Order history |
 | GET | `/account/reminders` | Refill reminders |
 | PUT | `/account/reminders/{variantId}` | Set a refill reminder |
+| PATCH | `/account/reminders/{id}` | Pause or resume a reminder |
 | DELETE | `/account/reminders/{id}` | Remove a refill reminder |
 | GET | `/products` | Search and list products |
 | GET | `/products/{slug}` | One product |
 | GET | `/products/{id}/reviews` | Approved reviews |
 | GET | `/products/{id}/reviews/mine` | My review and whether I may write one |
 | PUT | `/products/{id}/reviews/mine` | Write or edit my review |
+| POST | `/products/{id}/reviews/mine/photos` | Add a photo to my review |
+| DELETE | `/products/{id}/reviews/mine/photos` | Remove the photos of my review |
+| GET | `/photos/{id}` | A customer photo; 404 unless it is approved, yours, or you handle it |
 | GET | `/categories` | Categories |
 | GET | `/collections` | Collections |
 | GET | `/settings` | Public store settings |
@@ -46,11 +52,13 @@ Base path `/api/v1`. The full contract, with every body and response, is [`opena
 | GET | `/bundles` | Sets on sale |
 | POST | `/bundles/{id}/add` | Add a whole set to the bag |
 | GET | `/sitemap.xml` | Sitemap |
+| GET | `/share` | Page preview for crawlers that do not run JavaScript |
 | GET | `/robots.txt` | Robots file |
 | GET | `/cart` | The bag, priced for an emirate and method |
 | POST | `/cart/items` | Add to the bag |
 | PUT | `/cart/items/{variantId}` | Set a quantity |
 | DELETE | `/cart/items/{variantId}` | Remove from the bag |
+| POST | `/cart/items/{variantId}/swap` | Change the size and keep the quantity |
 | PUT | `/cart/coupon` | Apply a coupon |
 | DELETE | `/cart/coupon` | Remove the coupon |
 | GET | `/wishlist` | Saved products |
@@ -59,6 +67,8 @@ Base path `/api/v1`. The full contract, with every body and response, is [`opena
 | POST | `/orders` | Submit an unpaid order request. Needs an Idempotency-Key header (UUID). |
 | GET | `/orders/{reference}` | My order; 404 for anyone else |
 | POST | `/orders/{reference}/requests` | Ask for a cancellation, return or refund |
+| PUT | `/orders/{reference}/requests/{id}/tracking` | Tracking number of an approved return |
+| POST | `/orders/{reference}/requests/{id}/photos` | Add a photo to an open return request |
 | POST | `/orders/{reference}/reorder` | Put the same items back in the bag |
 | POST | `/subscribers` | Join the newsletter |
 | POST | `/subscribers/unsubscribe` | Leave the newsletter |
@@ -66,11 +76,13 @@ Base path `/api/v1`. The full contract, with every body and response, is [`opena
 | GET | `/admin/dashboard` | Counts the person may see |
 | GET | `/admin/products` | All products |
 | POST | `/admin/products` | Create a draft |
+| POST | `/admin/products/bulk` | Change status or labels of many products |
 | PATCH | `/admin/products/{id}` | Edit a product |
 | POST | `/admin/products/{id}/variants` | Add a size |
 | PUT | `/admin/products/{id}/placement` | Set category, collections and photos |
 | PATCH | `/admin/variants/{id}` | Edit a size |
 | POST | `/admin/variants/{id}/stock-adjustments` | Add or remove stock |
+| PUT | `/admin/variants/{id}/threshold` | Set the low-stock warning level |
 | GET | `/admin/variants/{id}/stock-movements` | Stock history |
 | GET | `/admin/categories` | All categories |
 | POST | `/admin/categories` | Create a category |
@@ -89,17 +101,20 @@ Base path `/api/v1`. The full contract, with every body and response, is [`opena
 | PATCH | `/admin/orders/{id}` | Internal note |
 | POST | `/admin/orders/{id}/status` | Change order status |
 | POST | `/admin/orders/{id}/fulfilment` | Pick, pack, ship, deliver or return a paid order |
+| PUT | `/admin/orders/{id}/shipment` | Correct courier and tracking details |
 | GET | `/admin/orders/{id}/documents/{kind}` | Summary, packing slip or tax invoice |
 | GET | `/admin/requests` | Cancellation, return and refund requests |
-| POST | `/admin/requests/{id}/resolve` | Approve or reject a request |
+| GET | `/admin/requests/{id}/credit-note` | Draft credit note for an approved refund |
+| POST | `/admin/requests/{id}/resolve` | Move a request to its next step |
 | GET | `/admin/customers` | Customers |
 | GET | `/admin/customers/export` | Customers as CSV |
 | GET | `/admin/customers/{id}` | One customer |
 | POST | `/admin/customers/{id}/access` | Close or reopen an account |
 | GET | `/admin/messages` | Contact messages |
-| PATCH | `/admin/messages/{id}` | Mark a message answered |
+| PATCH | `/admin/messages/{id}` | Mark a message read or answered |
 | GET | `/admin/staff` | Staff and roles |
 | PUT | `/admin/staff` | Set roles for a registered person |
+| DELETE | `/admin/staff/{id}/mfa` | Remove two-step sign-in for someone who lost their phone |
 | GET | `/admin/coupons` | Coupons |
 | POST | `/admin/coupons` | Create a coupon |
 | PUT | `/admin/coupons/{id}` | Edit a coupon |

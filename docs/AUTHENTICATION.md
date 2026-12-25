@@ -22,6 +22,16 @@ Supabase Auth keeps and checks passwords. This API never stores one in productio
 
 The API runs the PKCE flow on the server. The verifier stays in a short-lived HttpOnly cookie.
 
+## Two-step sign-in for staff
+- Every staff account needs an authenticator app (TOTP). Until it is set up, the admin shows only the setup page, and the API answers 403 `MFA_SETUP_REQUIRED`.
+- After that, each password sign-in also asks for the 6-digit code. Staff cannot sign in with Google.
+- Lost phone: an owner uses Admin → Staff → Reset two-step sign-in. If no owner can sign in, run `npm run staff:reset-mfa -- <email>` with the production environment. Check who is asking first.
+- `STAFF_MFA_REQUIRED=false` is for development only. Production refuses it.
+- TOTP is switched on by default in Supabase; confirm it under Authentication → Multi-Factor.
+
+## Sign-in limits
+All sign-ins reach Supabase from this server's address, so Supabase could count every customer as one visitor. The API therefore forwards the visitor's address in `Sb-Forwarded-For`. Supabase uses it only when **IP address forwarding** is switched on under Authentication → Rate Limits. Switch it on before launch.
+
 ## Behaviour
 - A guest's bag and wishlist join the account at sign-in.
 - A password reset ends every session. A password change ends the others.
