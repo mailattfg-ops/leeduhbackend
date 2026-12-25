@@ -5,7 +5,7 @@
 - **Current phase:** 18, deployment readiness
 - **Current module:** Waiting for live accounts
 - **Last updated:** 2026-12-25
-- **Current status:** Everything that can be built without live accounts is built and tested locally. Committed locally; not pushed or deployed.
+- **Current status:** Everything that can be built without live accounts is built and tested locally. Pushed to GitHub; not deployed.
 - **Current blockers:** Supabase, Google and Resend credentials; hosting accounts; the business facts under External Configuration Required
 - **Next task:** Create the staging Supabase project and test `AUTH_DRIVER=supabase` (docs/AUTHENTICATION.md)
 
@@ -28,7 +28,7 @@
 - [-] Phase 15: reports, consent, sitemap and structured data done; pages are not pre-rendered
 - [-] Phase 16: scent finder and refill reminders done; sample sets have no feature of their own (staff can sell them as a set)
 - [-] Phase 17: automated tests pass; no load test, outside security test or full accessibility review
-- [-] Phase 18: CI and hosting files written, never run on GitHub, Render or Vercel
+- [-] Phase 18: CI passes on GitHub; hosting files written, never run on Render or Vercel
 - [!] Phase 19: payments, deferred by the owner
 
 ## Completed Features
@@ -71,13 +71,15 @@ None known.
 First version, `/api/v1`.
 
 ## Test Results
-2026-12-25, Windows 11, Node 26.13.1: 9 files, 61 tests passed. Type check and lint clean. The production build starts and answers, and refuses the local sign-in and storage drivers. Not yet run on Node 24 or Linux.
+2026-12-25, Windows 11, Node 26.13.1: 9 files, 61 tests passed. Type check and lint clean. The production build starts and answers, and refuses the local sign-in and storage drivers.
+
+2026-12-25, GitHub Actions (Linux, Node 24), commit c0a819c: build, type check, lint and tests passed. The non-blocking `audit` job fails on the known Prisma findings (see Technical Debt).
 
 ## Recent Changes
 See CHANGELOG.md.
 
 ## External Configuration Required
-**Accounts:** Supabase (staging and production), Google OAuth client, Resend with a verified domain, API host, Vercel, GitHub repositories.
+**Accounts:** Supabase (staging and production), Google OAuth client, Resend with a verified domain, API host, Vercel.
 
 **Business facts, all left empty or switched off:**
 - VAT registration, TRN, legal name, and whether prices include VAT
