@@ -4,9 +4,9 @@ services:
   - type: web
     name: leeduh-api
     runtime: node
-    region: frankfurt
+    region: singapore # nearest to the staging database in Mumbai; cannot be changed after creation
     # A paid plan is needed: free services sleep, which stops emails and stock-hold expiry, and cannot run preDeployCommand.
-    plan: starter
+    plan: 0.5c-512mb
     buildCommand: npm ci --include=dev && npm run build
     preDeployCommand: npm run db:migrate
     startCommand: npm start
