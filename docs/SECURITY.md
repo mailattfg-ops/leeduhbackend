@@ -14,6 +14,8 @@
 | Price tampering | Browser prices are ignored; the server recalculates |
 | Malicious uploads | Images are decoded and re-encoded to WebP, which also strips metadata |
 | Spreadsheet formulas in exports | Neutralised in CSV files |
+| Cost prices | Never in public answers. In the admin only roles that may edit products receive them. |
+| Backup files | Encrypted with AES-256-GCM; the passphrase is never stored. Catalogue copies hold no customers. |
 | Direct database access with public keys | Row level security on all tables, no policies |
 | Secrets in logs | Cookies, authorization headers, passwords and tokens are redacted |
 | Unsafe configuration | The server refuses to start and names the setting, never its value |

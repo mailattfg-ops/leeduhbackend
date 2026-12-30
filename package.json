@@ -62,6 +62,8 @@
     "staff:owner": "tsx scripts/create-owner.ts",
     "staff:reset-mfa": "tsx scripts/reset-mfa.ts",
     "e2e:server": "tsx scripts/e2e-server.ts",
+    "backup": "tsx scripts/backup.ts",
+    "backup:restore": "tsx scripts/restore.ts",
     "openapi": "tsx scripts/openapi.ts"
   }
 }

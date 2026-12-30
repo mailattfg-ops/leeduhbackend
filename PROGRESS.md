@@ -4,7 +4,7 @@
 - **Repository:** leeduh-backend
 - **Current phase:** 18, deployment readiness
 - **Current module:** Waiting for live accounts
-- **Last updated:** 2026-12-25
+- **Last updated:** 2026-12-30
 - **Current status:** Everything that can be built without live accounts and business decisions is built and tested locally. Not deployed.
 
 An earlier version of this file marked phases 5 to 16 as done although parts of the brief were missing. They were checked against the code and completed on 2026-12-25; see CHANGELOG.md.
@@ -28,8 +28,8 @@ An earlier version of this file marked phases 5 to 16 as done although parts of 
 - [x] Phase 12: the six reported bugs, each with a regression test
 - [x] Phase 13: coupons, offers, sets
 - [-] Phase 14: English and Arabic done; Arabic needs a native reader, product descriptions have no Arabic
-- [-] Phase 15: reports, consent, sitemap and structured data and link previews done; pages are not pre-rendered
-- [-] Phase 16: scent finder and refill reminders done; sample sets have no feature of their own (staff can sell them as a set); the finder cannot ask about strength or occasion without product data
+- [-] Phase 15: reports, consent, sitemap and structured data and link previews done; pages are printed by the website's server (frontend repository)
+- [-] Phase 16: scent finder and refill reminders done; sample sets done; the finder cannot ask about strength or occasion without product data
 - [-] Phase 17: automated tests, a short local load test and automatic accessibility checks pass; no outside security test or screen reader review
 - [-] Phase 18: CI passes on GitHub; hosting files written, never run on Render or Vercel
 - [!] Phase 19: payments, deferred by the owner
@@ -41,6 +41,7 @@ Accounts and roles, products, stock, bag, wishlist, coupons, offers, sets, order
 See docs/ARCHITECTURE.md. Every route is listed in docs/API.md.
 
 ## Pending Features
+- Recreating Supabase sign-in accounts after a restore into a new project (docs/BACKUP_RECOVERY.md)
 - Shared rate-limit store (only needed for more than one server)
 - Full erasure of a customer's data, once the retention rule is decided
 
@@ -69,10 +70,14 @@ None known.
 - `20261225120000_commerce`: promotions, reviews, requests, shipments, invoices, pages, reminders
 - `20261225180000_completion`: request items and states, private photos, coupon and set limits, delivery minimum and note, product labels, warning-level notices, message read state
 
+- `20261230120000_tax_samples_documents`: VAT treatment, sample sets, Arabic invoice details. Only adds columns. Applied to staging on 2026-12-30.
+
 ## API Changes
-`/api/v1`, now 130 routes. Changed answers: request states, dashboard, and `/admin/reports/sales` (`csv=<table>` replaces `format=csv`). The frontend must be deployed together with this version.
+`/api/v1`; every route is in docs/API.md. 30 December: `GET /share` removed, `POST /admin/backup/catalogue` added. Changed answers: request states, dashboard, and `/admin/reports/sales` (`csv=<table>` replaces `format=csv`). The frontend must be deployed together with this version.
 
 ## Test Results
+2026-12-30, Windows 11, Node 26.13.1: 14 files, 84 tests passed. Type check and lint clean. `npm run backup` and `npm run backup:restore` were run on local throwaway databases: 105 rows came back identical, a wrong passphrase and a non-empty database were refused.
+
 2026-12-25, Windows 11, Node 26.13.1: 13 files, 77 tests passed. Type check and lint clean.
 
 Load, on one development computer with an almost empty shop: 9,039 requests from 40 visitors at once, no errors, 863 per second, 95% answered within 75 ms. This says nothing about the size of the live server.
@@ -96,7 +101,9 @@ See CHANGELOG.md.
 - Cancellation, return, privacy and terms texts; return period (Admin → Settings → Returns)
 - Whether to send bag reminders (off), and their wording
 - Scent strength and occasion for each product, for the scent finder
-- Real stock for each size
+- Real stock and cost price for each size
+- VAT treatment of each product, if any is not standard-rated, and the Arabic legal name
+- Which products belong in a sample set, and its price
 - How long requests may hold stock (48 hours assumed)
 - Permission to accept unpaid order requests in production
 
@@ -104,4 +111,4 @@ See CHANGELOG.md.
 1. Staging Supabase: create both buckets, switch on IP address forwarding, then test registration, confirmation, reset, two-step sign-in, Google and uploads.
 2. Enter the business facts in the admin.
 3. Verify the sending domain and send test emails to staff only.
-4. Deploy staging, run the checks in docs/DEPLOYMENT.md, and rehearse a restore.
+4. Deploy staging, run the checks in docs/DEPLOYMENT.md, and rehearse a restore into a second Supabase project.

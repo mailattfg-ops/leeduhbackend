@@ -1,4 +1,4 @@
-import { Router } from 'express';
+import { raw, Router } from 'express';
 import { z } from 'zod';
 import { audit, staffNames } from '../../common/audit.ts';
 import { toCsv } from '../../common/csv.ts';
@@ -9,6 +9,7 @@ import { Prisma } from '../../generated/prisma/client.ts';
 import { Emirate, JobStatus, OrderStatus } from '../../generated/prisma/enums.ts';
 import type { Permission } from '../auth/permissions.ts';
 import { currentUser, requirePermission } from '../auth/session.ts';
+import { restoreCatalogue } from './restore.ts';
 
 export const insightsAdmin = Router();
 
@@ -135,11 +136,18 @@ insightsAdmin.get('/system', requirePermission('settings:read'), async (_req, re
 /** A readable copy of the shop's own content. Full database backups are made by the database host. */
 insightsAdmin.get('/backup/catalogue', requirePermission('settings:write'), async (req, res) => {
   const data = {
-    exportedAt: new Date(), categories: await db.category.findMany(), collections: await db.collection.findMany(),
+    version: 1, exportedAt: new Date(), categories: await db.category.findMany(), collections: await db.collection.findMany(), media: await db.media.findMany(),
     products: await db.product.findMany({ include: { variants: { include: { inventory: true } }, images: { include: { media: true } }, collections: true } }),
     bundles: await db.bundle.findMany({ include: { items: true } }), offers: await db.offer.findMany(), coupons: await db.coupon.findMany(), pages: await db.contentPage.findMany(),
     settings: await db.storeSetting.findMany(), shippingZones: await db.shippingZone.findMany(),
   };
   await audit(db, req, 'BACKUP_EXPORT', 'Catalogue', 'all');
   res.attachment(`leeduh-catalogue-${data.exportedAt.toISOString().slice(0, 10)}.json`).json(data);
+});
+
+/** Without a confirmation this only reports what would change. The type is not application/json, whose size limit is small. */
+insightsAdmin.post('/backup/catalogue', requirePermission('settings:write'), raw({ type: 'application/octet-stream', limit: '20mb' }), async (req, res) => {
+  const apply = req.query['confirm'] === 'RESTORE';
+  const report = await restoreCatalogue(req.body, apply, (tx, after) => audit(tx, req, 'BACKUP_RESTORE', 'Catalogue', 'all', undefined, after), currentUser(req).id);
+  ok(res, { applied: apply, report }, apply ? 'Catalogue restored' : 'Nothing was changed yet');
 });

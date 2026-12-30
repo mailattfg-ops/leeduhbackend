@@ -29,6 +29,7 @@ export const settingSchemas = {
       deliveryTaxed: z.boolean().default(true),
       trn: z.string().regex(/^(\d{15})?$/).default(''),
       legalName: text,
+      legalNameAr: text,
       invoicePrefix: z.string().trim().regex(/^[A-Z0-9-]{1,10}$/, 'Use capital letters, digits and -').default('INV-'),
     })
     .refine((t) => t.status !== 'REGISTERED' || (t.trn && t.legalName), 'A registered merchant needs a 15-digit TRN and legal name'),

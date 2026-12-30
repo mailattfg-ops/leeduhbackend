@@ -50,9 +50,8 @@ Base path `/api/v1`. The full contract, with every body and response, is [`opena
 | GET | `/pages` | Published content pages |
 | GET | `/pages/{slug}` | One content page |
 | GET | `/bundles` | Sets on sale |
-| POST | `/bundles/{id}/add` | Add a whole set to the bag |
+| POST | `/bundles/{id}/add` | Add a set to the bag; for a set with a choice, name the picked items |
 | GET | `/sitemap.xml` | Sitemap |
-| GET | `/share` | Page preview for crawlers that do not run JavaScript |
 | GET | `/robots.txt` | Robots file |
 | GET | `/cart` | The bag, priced for an emirate and method |
 | POST | `/cart/items` | Add to the bag |
@@ -143,3 +142,4 @@ Base path `/api/v1`. The full contract, with every body and response, is [`opena
 | POST | `/admin/emails/{id}/retry` | Send a failed email again |
 | GET | `/admin/system` | Which services are switched on |
 | GET | `/admin/backup/catalogue` | Catalogue and settings as JSON |
+| POST | `/admin/backup/catalogue` | Compare a catalogue copy with the store; with ?confirm=RESTORE also put it back |

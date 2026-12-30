@@ -7,4 +7,5 @@ coverage/
 .pgdata*/
 src/generated/
 storage-dev/
+backups/
 *.log

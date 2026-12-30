@@ -66,12 +66,13 @@ export async function quoteCart(client: Tx, shopperId: string | undefined, emira
     await activeBundles(client), await activeOffers(client), blocked ? null : coupon,
   );
   const discounts: Discount[] = promo.discounts;
-  const totals = calculateTotals(priced, tax, zone, method, discounts.reduce((sum, d) => sum + d.amountFils, 0), promo.freeDelivery);
+  const untaxed = buyable.filter((c) => c.variant.product.taxCategory !== 'STANDARD').reduce((sum, c) => sum + (promo.net.get(c.variantId) ?? 0), 0);
+  const totals = calculateTotals(priced, tax, zone, method, discounts.reduce((sum, d) => sum + d.amountFils, 0), promo.freeDelivery, untaxed);
   const problem = blocked ?? promo.couponProblem ?? (promo.freeDelivery && method === 'express' ? ('STANDARD_ONLY' as const) : null);
   const couponView = coupon && { code: coupon.code, type: coupon.type, problem };
   const belowMinimum = Boolean(zone?.minSubtotalFils && totals.subtotalFils - totals.discountFils < zone.minSubtotalFils);
   const canSubmit = items.length > 0 && totals.shippingFils !== null && !belowMinimum && items.every((i) => i.quantity <= i.available);
-  return { items, totals, discounts, coupon: couponView, appliedCoupon: couponView && !couponView.problem ? coupon : null, canSubmit, belowMinimum, quoteHash: quoteHash(priced, totals), cart, tax };
+  return { items, totals, discounts, coupon: couponView, appliedCoupon: couponView && !couponView.problem ? coupon : null, canSubmit, belowMinimum, quoteHash: quoteHash(priced, totals), cart, tax, net: promo.net };
 }
 
 export async function submitOrder(shopperId: string, userId: string | null, idempotencyKey: string, input: OrderRequest) {
@@ -123,6 +124,7 @@ export async function submitOrder(shopperId: string, userId: string | null, idem
             create: quote.cart.map(({ variant, quantity }) => ({
               variantId: variant.id, sku: variant.sku, nameEn: variant.product.nameEn, nameAr: variant.product.nameAr, variantLabel: variant.labelEn,
               imageUrl: imageOf({ variant }), unitPriceFils: variant.priceFils, quantity, lineTotalFils: variant.priceFils * quantity,
+              taxCategory: variant.product.taxCategory, discountFils: variant.priceFils * quantity - (quote.net.get(variant.id) ?? variant.priceFils * quantity),
             })),
           },
           history: { create: { field: 'status', toValue: 'REQUESTED', actorId: userId } },

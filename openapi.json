@@ -2522,7 +2522,7 @@
     },
     "/bundles/{id}/add": {
       "post": {
-        "summary": "Add a whole set to the bag",
+        "summary": "Add a set to the bag; for a set with a choice, name the picked items",
         "tags": [
           "bundles"
         ],
@@ -2537,6 +2537,29 @@
             }
           }
         ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "variantIds": {
+                    "default": [],
+                    "maxItems": 12,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    }
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
         "responses": {
           "2XX": {
             "description": "Success",
@@ -2588,37 +2611,6 @@
             "description": "Success",
             "content": {
               "application/xml": {
-                "schema": {
-                  "type": "string"
-                }
-              }
-            }
-          },
-          "default": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/share": {
-      "get": {
-        "summary": "Page preview for crawlers that do not run JavaScript",
-        "tags": [
-          "share"
-        ],
-        "x-access": "public",
-        "responses": {
-          "2XX": {
-            "description": "Success",
-            "content": {
-              "text/html": {
                 "schema": {
                   "type": "string"
                 }
@@ -4627,6 +4619,14 @@
                       {
                         "type": "null"
                       }
+                    ]
+                  },
+                  "taxCategory": {
+                    "type": "string",
+                    "enum": [
+                      "STANDARD",
+                      "ZERO_RATED",
+                      "EXEMPT"
                     ]
                   },
                   "featured": {
@@ -8676,6 +8676,19 @@
                     "minimum": 1,
                     "maximum": 9007199254740991
                   },
+                  "chooseCount": {
+                    "default": null,
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 12
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
                   "sortOrder": {
                     "type": "integer",
                     "minimum": 0,
@@ -8686,7 +8699,7 @@
                   },
                   "items": {
                     "minItems": 1,
-                    "maxItems": 12,
+                    "maxItems": 30,
                     "type": "array",
                     "items": {
                       "type": "object",
@@ -8877,6 +8890,19 @@
                     "minimum": 1,
                     "maximum": 9007199254740991
                   },
+                  "chooseCount": {
+                    "default": null,
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 12
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
                   "sortOrder": {
                     "type": "integer",
                     "minimum": 0,
@@ -8887,7 +8913,7 @@
                   },
                   "items": {
                     "minItems": 1,
-                    "maxItems": 12,
+                    "maxItems": 30,
                     "type": "array",
                     "items": {
                       "type": "object",
@@ -9801,6 +9827,11 @@
                         "type": "string",
                         "maxLength": 500
                       },
+                      "legalNameAr": {
+                        "default": "",
+                        "type": "string",
+                        "maxLength": 500
+                      },
                       "invoicePrefix": {
                         "default": "INV-",
                         "type": "string",
@@ -10619,6 +10650,53 @@
               "application/json": {
                 "schema": {
                   "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Compare a catalogue copy with the store; with ?confirm=RESTORE also put it back",
+        "tags": [
+          "admin"
+        ],
+        "x-access": "settings:write",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {},
+                    "message": {
+                      "type": "string"
+                    }
+                  }
                 }
               }
             }
@@ -12545,6 +12623,18 @@
               "null"
             ]
           },
+          "chooseCount": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "valueFils": {
             "type": "integer",
             "minimum": -9007199254740991,
@@ -12964,6 +13054,7 @@
           "descriptionEn",
           "descriptionAr",
           "imageUrl",
+          "chooseCount",
           "valueFils",
           "priceFils",
           "items"

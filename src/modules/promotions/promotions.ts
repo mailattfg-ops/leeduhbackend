@@ -12,6 +12,8 @@ export interface PromoBundle {
   nameEn: string;
   nameAr: string | null;
   discountFils: number;
+  /** The customer picks this many different items; null means the whole list. */
+  chooseCount?: number | null;
   items: { variantId: string; quantity: number }[];
 }
 export interface Discount {
@@ -48,7 +50,7 @@ export const offerPrice = (priceFils: number, offer: Offer | null) => (offer ? p
  * coupon. Unless a coupon combines with offers, it only discounts units with no other reduction.
  * A coupon for certain products or categories never reduces the price of anything else.
  */
-export function applyPromotions(lines: PromoLine[], bundles: PromoBundle[], offers: Offer[], coupon: Coupon | null): { discounts: Discount[]; couponProblem: 'MINIMUM_NOT_MET' | 'NOT_COMBINABLE' | 'NOT_ELIGIBLE' | null; freeDelivery: boolean } {
+export function applyPromotions(lines: PromoLine[], bundles: PromoBundle[], offers: Offer[], coupon: Coupon | null): { discounts: Discount[]; couponProblem: 'MINIMUM_NOT_MET' | 'NOT_COMBINABLE' | 'NOT_ELIGIBLE' | null; freeDelivery: boolean; net: Map<string, number> } {
   const discounts: Discount[] = [];
   const left = new Map(lines.map((l) => [l.variantId, l.quantity]));
   const price = new Map(lines.map((l) => [l.variantId, l.unitPriceFils]));
@@ -56,24 +58,39 @@ export function applyPromotions(lines: PromoLine[], bundles: PromoBundle[], offe
   const net = new Map(lines.map((l) => [l.variantId, l.unitPriceFils * l.quantity]));
   const reduce = (variantId: string, fils: number) => net.set(variantId, (net.get(variantId) ?? 0) - fils);
 
+  /** Takes sets out of the bag and returns what they save. */
+  const take = (b: PromoBundle, items: PromoBundle['items'], sets: number) => {
+    for (const i of items) left.set(i.variantId, (left.get(i.variantId) ?? 0) - sets * i.quantity);
+    const values = items.map((i) => (price.get(i.variantId) ?? 0) * i.quantity);
+    const saved = sets * Math.min(b.discountFils, values.reduce((sum, v) => sum + v, 0));
+    allocate(saved, values).forEach((fils, n) => reduce(items[n]?.variantId ?? '', fils));
+    return saved;
+  };
   for (const b of bundles) {
-    if (!b.items.length) continue;
-    const sets = Math.min(...b.items.map((i) => Math.floor((left.get(i.variantId) ?? 0) / i.quantity)));
-    if (sets < 1) continue;
-    for (const i of b.items) left.set(i.variantId, (left.get(i.variantId) ?? 0) - sets * i.quantity);
-    const values = b.items.map((i) => (price.get(i.variantId) ?? 0) * i.quantity);
-    const amountFils = sets * Math.min(b.discountFils, values.reduce((sum, v) => sum + v, 0));
-    allocate(amountFils, values).forEach((fils, n) => reduce(b.items[n]?.variantId ?? '', fils));
-    discounts.push({ kind: 'BUNDLE', nameEn: b.nameEn, nameAr: b.nameAr, amountFils });
+    let amountFils = 0;
+    if (b.chooseCount) {
+      // One set at a time, always from the items with the most units left, which makes the most sets possible.
+      for (;;) {
+        const inBag = b.items.filter((i) => (left.get(i.variantId) ?? 0) >= i.quantity)
+          .toSorted((x, y) => (left.get(y.variantId) ?? 0) - (left.get(x.variantId) ?? 0) || x.variantId.localeCompare(y.variantId));
+        if (inBag.length < b.chooseCount) break;
+        amountFils += take(b, inBag.slice(0, b.chooseCount), 1);
+      }
+    } else if (b.items.length) {
+      const sets = Math.min(...b.items.map((i) => Math.floor((left.get(i.variantId) ?? 0) / i.quantity)));
+      if (sets > 0) amountFils = take(b, b.items, sets);
+    }
+    if (amountFils) discounts.push({ kind: 'BUNDLE', nameEn: b.nameEn, nameAr: b.nameAr, amountFils });
   }
 
-  let undiscounted = 0;
+  /** What each line's units without any reduction cost, for coupons that do not combine. */
+  const undiscounted = new Map<string, number>();
   const byOffer = new Map<string, Discount>();
   for (const l of lines) {
     const units = left.get(l.variantId) ?? 0;
     const offer = bestOffer(offers, l);
     if (!offer) {
-      if (coupon && covers(coupon, l)) undiscounted += units * l.unitPriceFils;
+      if (coupon && covers(coupon, l)) undiscounted.set(l.variantId, units * l.unitPriceFils);
       continue;
     }
     const entry = byOffer.get(offer.id) ?? { kind: 'OFFER', nameEn: offer.nameEn, nameAr: offer.nameAr, amountFils: 0 };
@@ -83,7 +100,7 @@ export function applyPromotions(lines: PromoLine[], bundles: PromoBundle[], offe
     byOffer.set(offer.id, entry);
   }
   discounts.push(...[...byOffer.values()].filter((d) => d.amountFils > 0));
-  const done = (couponProblem: 'MINIMUM_NOT_MET' | 'NOT_COMBINABLE' | 'NOT_ELIGIBLE' | null, freeDelivery = false) => ({ discounts, couponProblem, freeDelivery });
+  const done = (couponProblem: 'MINIMUM_NOT_MET' | 'NOT_COMBINABLE' | 'NOT_ELIGIBLE' | null, freeDelivery = false) => ({ discounts, couponProblem, freeDelivery, net });
   if (!coupon) return done(null);
 
   const sum = (of: PromoLine[]) => of.reduce((n, l) => n + (net.get(l.variantId) ?? 0), 0);
@@ -91,9 +108,11 @@ export function applyPromotions(lines: PromoLine[], bundles: PromoBundle[], offe
   const eligible = lines.filter((l) => covers(coupon, l));
   if (!eligible.length) return done('NOT_ELIGIBLE');
   if (coupon.type === 'FREE_DELIVERY') return !coupon.combinesWithOffers && discounts.length ? done('NOT_COMBINABLE') : done(null, true);
-  const base = coupon.combinesWithOffers ? sum(eligible) : undiscounted;
+  const parts = eligible.map((l) => (coupon.combinesWithOffers ? (net.get(l.variantId) ?? 0) : (undiscounted.get(l.variantId) ?? 0)));
+  const base = parts.reduce((a, b) => a + b, 0);
   const amountFils = Math.min(coupon.type === 'PERCENT' ? percentOf(base, coupon.value) : Math.min(coupon.value, base), coupon.maxDiscountFils ?? Infinity);
   if (amountFils < 1) return done('NOT_COMBINABLE');
+  allocate(amountFils, parts).forEach((fils, n) => reduce(eligible[n]?.variantId ?? '', fils));
   discounts.push({ kind: 'COUPON', nameEn: coupon.code, nameAr: null, amountFils });
   return done(null);
 }

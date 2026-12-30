@@ -1,6 +1,6 @@
 import { Router, type Request } from 'express';
 import { z } from 'zod';
-import { AppError, conflict, notFound } from '../../common/errors.ts';
+import { AppError, badRequest, conflict, notFound } from '../../common/errors.ts';
 import { idParam, ok } from '../../common/http.ts';
 import { db } from '../../config/database.ts';
 import { Emirate, RequestType } from '../../generated/prisma/enums.ts';
@@ -74,12 +74,16 @@ shopperRoutes.delete('/cart/coupon', async (req, res) => {
   ok(res, await cartView(shopper?.id));
 });
 
-/** Adds every item of a bundle; the discount appears once the full set is in the bag. */
+export const bundleAddBody = z.strictObject({ variantIds: z.array(z.uuid()).max(12).default([]) });
+/** Adds every item of a set, or the ones the customer picked. The discount appears once the full set is in the bag. */
 shopperRoutes.post('/bundles/:id/add', async (req, res) => {
   const bundle = await db.bundle.findFirst({ where: { id: idParam(req), ...running() }, include: { items: true } });
   if (!bundle) throw notFound('Set');
+  const { variantIds } = bundleAddBody.parse(req.body ?? {});
+  const chosen = bundle.chooseCount ? bundle.items.filter((i) => variantIds.includes(i.variantId)) : bundle.items;
+  if (bundle.chooseCount && (chosen.length !== bundle.chooseCount || new Set(variantIds).size !== bundle.chooseCount)) throw badRequest('CHOOSE_ITEMS', `Choose ${bundle.chooseCount} different items for this set`);
   const shopper = await ensureShopper(req, res);
-  for (const item of bundle.items) await setCartItem(shopper.id, item.variantId, item.quantity, 'add');
+  for (const item of chosen) await setCartItem(shopper.id, item.variantId, item.quantity, 'add');
   ok(res, await cartView(shopper.id), 'Added to bag');
 });
 

@@ -38,4 +38,9 @@ describe('order totals', () => {
   it('refuses a registered tax status without a TRN', () => {
     expect(settingSchemas.tax.safeParse({ status: 'REGISTERED' }).success).toBe(false);
   });
+  it('counts no VAT on zero-rated and exempt goods', () => {
+    const lines = [...goods(10_500), { variantId: 'x', unitPriceFils: 20_000, quantity: 1 }];
+    expect(calculateTotals(lines, registered(true), null, 'standard', 0, false, 20_000)).toMatchObject({ vatFils: 500, totalFils: 30_500 });
+    expect(calculateTotals(lines, registered(false), null, 'standard', 0, false, 20_000)).toMatchObject({ vatFils: 525, totalFils: 31_025 });
+  });
 });

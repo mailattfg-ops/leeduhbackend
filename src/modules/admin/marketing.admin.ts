@@ -78,12 +78,13 @@ marketingAdmin.delete('/offers/:id', write, async (req, res) => {
 // Bundles -------------------------------------------------------------------------------------
 export const bundleBody = z.strictObject({
   slug: z.string().trim().max(120).regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, 'Use lowercase letters, numbers and hyphens'), nameEn: z.string().trim().min(1).max(120), nameAr: z.string().trim().max(120).nullable(), descriptionEn: optionalText, descriptionAr: optionalText,
-  imageId: z.uuid().nullable().default(null), startsAt: when.default(null), endsAt: when.default(null), discountFils: z.number().int().min(1), sortOrder: z.number().int().min(0), active: z.boolean(), items: z.array(z.strictObject({ variantId: z.uuid(), quantity: z.number().int().min(1).max(20) })).min(1).max(12),
-}).refine(inOrder, { path: ['endsAt'], message: ORDER_MESSAGE });
-async function checkBundle(tx: Tx, { items, discountFils }: z.infer<typeof bundleBody>) {
+  imageId: z.uuid().nullable().default(null), startsAt: when.default(null), endsAt: when.default(null), discountFils: z.number().int().min(1), chooseCount: z.number().int().min(1).max(12).nullable().default(null), sortOrder: z.number().int().min(0), active: z.boolean(), items: z.array(z.strictObject({ variantId: z.uuid(), quantity: z.number().int().min(1).max(20) })).min(1).max(30),
+}).refine(inOrder, { path: ['endsAt'], message: ORDER_MESSAGE }).refine((b) => b.chooseCount === null || b.chooseCount < b.items.length, { path: ['chooseCount'], message: 'List more items than the customer picks' });
+async function checkBundle(tx: Tx, { items, discountFils, chooseCount }: z.infer<typeof bundleBody>) {
   const variants = await tx.productVariant.findMany({ where: { id: { in: items.map((i) => i.variantId) } } });
   if (variants.length !== items.length) throw badRequest('INVALID_ITEMS', 'Choose each product size once');
-  const value = items.reduce((sum, i) => sum + (variants.find((v) => v.id === i.variantId)?.priceFils ?? 0) * i.quantity, 0);
+  const values = items.map((i) => (variants.find((v) => v.id === i.variantId)?.priceFils ?? 0) * i.quantity).toSorted((a, b) => a - b);
+  const value = values.slice(0, chooseCount ?? values.length).reduce((sum, v) => sum + v, 0);
   if (discountFils >= value) throw badRequest('INVALID_DISCOUNT', 'The saving must be smaller than the value of the set');
 }
 const bundleInclude = { image: true, items: { include: { variant: { select: { id: true, labelEn: true, sku: true, priceFils: true, product: { select: { nameEn: true } } } } } } } as const;

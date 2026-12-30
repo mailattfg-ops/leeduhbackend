@@ -83,21 +83,19 @@ it('edits many products at once and shows their labels', async () => {
   await browser().get(`/products/${a.product.slug}`).expect(404);
 });
 
-it('previews products and pages for crawlers without letting text become markup', async () => {
-  const { product } = await makeProduct();
-  await db.product.update({ where: { id: product.id }, data: { nameEn: 'Oud </script><b>', nameAr: 'عود', descriptionEn: 'Deep "amber"' } });
-  const share = (path: string, lang = 'en') => browser().get(`/share?path=${encodeURIComponent(path)}&lang=${lang}`);
-  const { text } = await share(`/products/${product.slug}`).expect(200);
-  expect(text).not.toContain('<b>');
-  expect(text).toContain('"price":"280.00"');
-  expect(text).toContain('Deep &quot;amber&quot;');
-  expect((await share(`/products/${product.slug}`, 'ar')).text).toContain('dir="rtl"');
-  await share('/products/none').expect(404);
-  await share('//evil.example').expect(400);
+it('keeps private areas, or the whole store when asked, away from search engines', async () => {
   expect((await browser().get('/robots.txt')).text).toContain('Disallow: /admin');
   await db.storeSetting.create({ data: { key: 'seo', value: { allowIndexing: false } } });
   expect((await browser().get('/robots.txt')).text).toBe('User-agent: *\nDisallow: /\n');
   await db.storeSetting.delete({ where: { key: 'seo' } });
+});
+
+it('shows cost prices only to people who set prices, and never in the store', async () => {
+  const { product, variant } = await makeProduct();
+  const costs = async (role: 'PRODUCT_MANAGER' | 'INVENTORY_MANAGER' | 'MARKETING_MANAGER') => JSON.stringify((await (await signedIn(role, role)).get('/admin/products?limit=100').expect(200)).body).includes('costFils');
+  expect([await costs('PRODUCT_MANAGER'), await costs('INVENTORY_MANAGER'), await costs('MARKETING_MANAGER')]).toEqual([true, false, false]);
+  await (await signedIn('Products', 'PRODUCT_MANAGER')).patch(`/admin/variants/${variant.id}`, { costFils: 6_000 }).expect(200);
+  expect((await browser().get(`/products/${product.slug}`)).text).not.toContain('costFils');
 });
 
 it('reports by filter, exports every table and hides figures from roles without access', async () => {

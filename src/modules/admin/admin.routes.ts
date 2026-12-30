@@ -5,7 +5,7 @@ import { AppError, badRequest, forbidden, notFound } from '../../common/errors.t
 import { idParam, ok, pageQuery, paginated } from '../../common/http.ts';
 import { db } from '../../config/database.ts';
 import type { Prisma } from '../../generated/prisma/client.ts';
-import { AdjustmentType, Emirate, FinancialStatus, FulfillmentStatus, OrderStatus, ProductStatus } from '../../generated/prisma/enums.ts';
+import { AdjustmentType, Emirate, FinancialStatus, FulfillmentStatus, OrderStatus, ProductStatus, TaxCategory } from '../../generated/prisma/enums.ts';
 import { currentUser, requirePermission } from '../auth/session.ts';
 import { productInclude } from '../catalog/catalog.service.ts';
 import { adjustStock } from '../inventory/inventory.service.ts';
@@ -42,14 +42,16 @@ adminRoutes.get('/products', requirePermission('products:read'), async (req, res
     db.product.findMany({ where, include: productInclude, orderBy: orderBy[q.sort], skip: (q.page - 1) * q.limit, take: q.limit }),
     db.product.count({ where }),
   ]);
-  paginated(res, rows, total, q);
+  // What the shop pays is only for people who set prices.
+  const seesCost = currentUser(req).permissions.includes('products:write');
+  paginated(res, seesCost ? rows : rows.map((p) => ({ ...p, variants: p.variants.map(({ costFils: _hidden, ...v }) => v) })), total, q);
 });
 
 const text = z.string().trim().max(5000).nullable();
 export const productPatch = z.strictObject({
   nameEn: z.string().trim().min(1).max(160), nameAr: text, subtitleEn: text, subtitleAr: text, descriptionEn: text, descriptionAr: text,
   familyEn: text, familyAr: text, topNotesEn: text, topNotesAr: text, heartNotesEn: text, heartNotesAr: text, baseNotesEn: text, baseNotesAr: text,
-  badgeEn: text, badgeAr: text, featured: z.boolean(), bestseller: z.boolean(), newArrival: z.boolean(), color: text, highlight: text, sortOrder: z.number().int().min(0), status: z.enum(ProductStatus), seoTitle: text, seoDescription: text, seoTitleAr: text, seoDescriptionAr: text, format: z.string().trim().min(1).max(60),
+  badgeEn: text, badgeAr: text, taxCategory: z.enum(TaxCategory), featured: z.boolean(), bestseller: z.boolean(), newArrival: z.boolean(), color: text, highlight: text, sortOrder: z.number().int().min(0), status: z.enum(ProductStatus), seoTitle: text, seoDescription: text, seoTitleAr: text, seoDescriptionAr: text, format: z.string().trim().min(1).max(60),
 }).partial();
 
 /** The same change for many products at once. Archived products keep their orders and can be restored. */
@@ -188,9 +190,11 @@ adminRoutes.put('/orders/:id/shipment', requirePermission('orders:write'), async
   }), 'Tracking saved');
 });
 
+/** Without a choice, a document is in the language the customer ordered in. */
+const documentLanguage = z.enum(['en', 'ar']).optional();
 adminRoutes.get('/orders/:id/documents/:kind', requirePermission('orders:read'), async (req, res) => {
   const kind = z.enum(['summary', 'packing-slip', 'invoice']).parse(req.params['kind']);
-  const { filename, pdf } = await orderDocument(idParam(req), kind);
+  const { filename, pdf } = await orderDocument(idParam(req), kind, documentLanguage.parse(req.query['lang']));
   res.attachment(filename).type('application/pdf').send(pdf);
 });
 

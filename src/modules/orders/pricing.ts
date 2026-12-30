@@ -21,8 +21,11 @@ export interface Totals {
   totalFils: number;
 }
 
-/** The only place order money is calculated: bag, review, submission and documents all use it. */
-export function calculateTotals(lines: PriceLine[], tax: Setting<'tax'>, zone?: ShippingZone | null, method: DeliveryMethod = 'standard', requestedDiscount = 0, freeDelivery = false): Totals {
+/**
+ * The only place order money is calculated: bag, review, submission and documents all use it.
+ * untaxedGoods is what zero-rated and exempt lines cost after discounts; no VAT is counted on it.
+ */
+export function calculateTotals(lines: PriceLine[], tax: Setting<'tax'>, zone?: ShippingZone | null, method: DeliveryMethod = 'standard', requestedDiscount = 0, freeDelivery = false, untaxedGoods = 0): Totals {
   const subtotalFils = lines.reduce((sum, l) => sum + l.unitPriceFils * l.quantity, 0);
   const discountFils = Math.min(Math.max(requestedDiscount, 0), subtotalFils);
   const goods = subtotalFils - discountFils;
@@ -30,7 +33,7 @@ export function calculateTotals(lines: PriceLine[], tax: Setting<'tax'>, zone?: 
   const gross = goods + (shippingFils ?? 0);
 
   const { status, rateBps, pricesIncludeVat, deliveryTaxed } = tax;
-  const taxable = deliveryTaxed ? gross : goods;
+  const taxable = (deliveryTaxed ? gross : goods) - untaxedGoods;
   const taxed = status === 'REGISTERED';
   let vatFils: number | null = null;
   if (status === 'NOT_REGISTERED') vatFils = 0;

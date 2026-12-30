@@ -49,7 +49,7 @@ Tables without relations: `ShippingZone`, `StoreSetting`, `ContentPage`, `Offer`
 ## Conventions
 - Money is integer fils (AED 1 = 100). Times are UTC; reports group by Asia/Dubai days.
 - Bilingual text uses `…En` and `…Ar` columns. An empty Arabic value falls back to English.
-- Order lines copy the name, size and price at the time of ordering, so later edits never change old orders.
+- Order lines copy the name, size and price at the time of ordering, so later edits never change old orders. They also copy the VAT treatment and their share of the discount.
 
 ## Rules the database itself enforces
 - Stock held for orders can never exceed stock on hand.

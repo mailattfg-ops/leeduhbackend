@@ -5,7 +5,6 @@ import { db } from '../../config/database.ts';
 import { env } from '../../config/env.ts';
 import { activeOffers, running } from '../promotions/promotions.service.ts';
 import { getSetting } from '../settings/settings.service.ts';
-import { sharePage, shareQuery } from './share.ts';
 import { productInclude, toPublicProduct } from '../catalog/catalog.service.ts';
 
 export const contentRoutes = Router();
@@ -23,9 +22,11 @@ contentRoutes.get('/bundles', async (_req, res) => {
     activeOffers(),
   ]);
   ok(res, bundles.filter((b) => b.items.length).map((b) => {
-    const valueFils = b.items.reduce((sum, i) => sum + i.variant.priceFils * i.quantity, 0);
+    // With a choice, the cheapest possible pick is shown as "from".
+    const values = b.items.map((i) => i.variant.priceFils * i.quantity).toSorted((x, y) => x - y);
+    const valueFils = values.slice(0, b.chooseCount ?? values.length).reduce((sum, v) => sum + v, 0);
     return {
-      id: b.id, slug: b.slug, nameEn: b.nameEn, nameAr: b.nameAr, descriptionEn: b.descriptionEn, descriptionAr: b.descriptionAr,
+      id: b.id, slug: b.slug, chooseCount: b.chooseCount, nameEn: b.nameEn, nameAr: b.nameAr, descriptionEn: b.descriptionEn, descriptionAr: b.descriptionAr,
       imageUrl: b.image?.url ?? null, valueFils, priceFils: valueFils - Math.min(b.discountFils, valueFils),
       items: b.items.map((i) => ({ variantId: i.variantId, quantity: i.quantity, product: toPublicProduct(i.variant.product, offers) })),
     };
@@ -53,14 +54,4 @@ contentRoutes.get('/robots.txt', async (_req, res) => {
   const { allowIndexing } = await getSetting('seo');
   const rules = allowIndexing ? `Disallow: /admin\nDisallow: /account\nDisallow: /checkout\nDisallow: /orders/\nDisallow: /api/\nSitemap: ${env.FRONTEND_URL}/sitemap.xml\n` : 'Disallow: /\n';
   res.type('text/plain').send(`User-agent: *\n${rules}`);
-});
-
-/**
- * Plain HTML for link previews and crawlers that do not run JavaScript. The host sends them here by
- * user agent. It is built from the database at every request, so prices and stock are never out of date.
- */
-contentRoutes.get('/share', async (req, res) => {
-  const { path, lang } = shareQuery.parse(req.query);
-  const html = await sharePage(path, lang);
-  res.status(html ? 200 : 404).set('Cache-Control', 'public, max-age=300').type('html').send(html ?? 'Not found');
 });

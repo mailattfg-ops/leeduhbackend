@@ -18,6 +18,14 @@ describe('promotion rules', () => {
     const bundle = { nameEn: 'Set', nameAr: null, discountFils: 3_000, items: [{ variantId: 'a', quantity: 1 }, { variantId: 'b', quantity: 1 }] };
     expect(amounts(applyPromotions([line('a', 10_000, 3), line('b', 20_000, 1)], [bundle], [offer(10)], null))).toEqual([['BUNDLE', 3_000], ['OFFER', 2_000]]);
   });
+  it('gives a set with a choice for every group of different items, and spreads each saving over its lines', () => {
+    const set = { nameEn: 'Samples', nameAr: null, discountFils: 1_000, chooseCount: 2, items: ['a', 'b', 'c'].map((variantId) => ({ variantId, quantity: 1 })) };
+    expect(amounts(applyPromotions([line('a', 3_000, 5)], [set], [], null))).toEqual([]);
+    expect(amounts(applyPromotions([line('a', 3_000, 2), line('b', 3_000), line('c', 3_000)], [set], [], null))).toEqual([['BUNDLE', 2_000]]);
+    const mixed = applyPromotions([line('a', 3_000), line('b', 1_000), line('z', 5_000)], [set], [], coupon());
+    expect(amounts(mixed)).toEqual([['BUNDLE', 1_000], ['COUPON', 500]]);
+    expect([...mixed.net]).toEqual([['a', 2_250], ['b', 750], ['z', 4_500]]);
+  });
   it('keeps a coupon away from already reduced items unless it combines', () => {
     const lines = [line('a', 10_000), line('b', 20_000)];
     const offers = [offer(20, 'PRODUCT', 'p-a')];
@@ -100,4 +108,22 @@ describe('coupons at checkout', () => {
     expect((await guest.get('/bundles')).body.data.find((x: { id: string }) => x.id === id)).toMatchObject({ valueFils: 15_000, priceFils: 13_000 });
     expect((await guest.post(`/bundles/${id}/add`)).body.data.totals).toMatchObject({ subtotalFils: 15_000, discountFils: 2_000 });
   });
+});
+
+it('sells a sample set of the items the customer picked', async () => {
+  const [a, b, c] = [await makeProduct({ priceFils: 2_000 }), await makeProduct({ priceFils: 3_000 }), await makeProduct({ priceFils: 4_000 })];
+  const staff = await signedIn('Marketing', 'MARKETING_MANAGER');
+  const body = { slug: `samples-${randomUUID()}`, nameEn: 'Pick two', nameAr: null, descriptionEn: null, descriptionAr: null, discountFils: 500, chooseCount: 2, sortOrder: 0, active: true, items: [a, b, c].map((p) => ({ variantId: p.variant.id, quantity: 1 })) };
+  await staff.post('/admin/bundles', { ...body, chooseCount: 3 }).expect(400);
+  await staff.post('/admin/bundles', { ...body, discountFils: 5_000 }).expect(400);
+  const { id } = (await staff.post('/admin/bundles', body).expect(201)).body.data;
+  const shown = ((await browser().get('/bundles').expect(200)).body.data as { id: string }[]).find((s) => s.id === id);
+  expect(shown).toMatchObject({ chooseCount: 2, valueFils: 5_000, priceFils: 4_500 });
+  const guest = browser();
+  const add = (...variantIds: string[]) => guest.post(`/bundles/${id}/add`, { variantIds });
+  await add(a.variant.id).expect(400);
+  await add(a.variant.id, a.variant.id).expect(400);
+  await add(a.variant.id, randomUUID()).expect(400);
+  expect((await add(a.variant.id, c.variant.id).expect(200)).body.data.totals).toMatchObject({ subtotalFils: 6_000, discountFils: 500 });
+  await staff.delete(`/admin/bundles/${id}`).expect(200);
 });

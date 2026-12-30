@@ -55,9 +55,8 @@ export const operations: Record<string, Operation> = {
   'GET /pages': op('public', 'Published content pages', { result: 'PageLink[]' }),
   'GET /pages/:slug': op('public', 'One content page', { result: 'Page' }),
   'GET /bundles': op('public', 'Sets on sale', { result: 'Bundle[]' }),
-  'POST /bundles/:id/add': op('public', 'Add a whole set to the bag', { result: 'Cart' }),
+  'POST /bundles/:id/add': op('public', 'Add a set to the bag; for a set with a choice, name the picked items', { body: shopperBodies.bundleAddBody, result: 'Cart' }),
   'GET /sitemap.xml': op('public', 'Sitemap', { file: 'application/xml' }),
-  'GET /share': op('public', 'Page preview for crawlers that do not run JavaScript', { file: 'text/html' }),
   'GET /robots.txt': op('public', 'Robots file', { file: 'text/plain' }),
   'GET /cart': op('public', 'The bag, priced for an emirate and method', { result: 'Cart' }),
   'POST /cart/items': op('public', 'Add to the bag', { body: shopperBodies.cartAddBody, result: 'Cart' }),
@@ -149,6 +148,7 @@ export const operations: Record<string, Operation> = {
   'POST /admin/emails/:id/retry': op('settings:write', 'Send a failed email again'),
   'GET /admin/system': op('settings:read', 'Which services are switched on'),
   'GET /admin/backup/catalogue': op('settings:write', 'Catalogue and settings as JSON', { file: 'application/json' }),
+  'POST /admin/backup/catalogue': op('settings:write', 'Compare a catalogue copy with the store; with ?confirm=RESTORE also put it back'),
 };
 
 const json = (schema: object) => ({ content: { 'application/json': { schema } } });

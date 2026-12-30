@@ -52,7 +52,7 @@ const Settings = z.strictObject({
 const User = z.strictObject({ id: text, email: text, fullName: text, phone: optional, locale: text, marketingOptIn: z.boolean(), roles: z.array(z.enum(StaffRole)), permissions: z.array(text), needsMfa: z.boolean() });
 const Address = DeliveryAddress.extend({ id: text, isDefault: z.boolean(), createdAt: text, updatedAt: text });
 const Bundle = z.strictObject({
-  id: text, slug: text, nameEn: text, nameAr: optional, descriptionEn: optional, descriptionAr: optional, imageUrl: optional, valueFils: int, priceFils: int,
+  id: text, slug: text, nameEn: text, nameAr: optional, descriptionEn: optional, descriptionAr: optional, imageUrl: optional, chooseCount: int.nullable(), valueFils: int, priceFils: int,
   items: z.array(z.strictObject({ variantId: text, quantity: int, product: Product })),
 });
 const Reviews = z.strictObject({

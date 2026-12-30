@@ -28,6 +28,11 @@ One bag can have at most five open requests. `ORDER_REQUESTS_ENABLED=false` (the
 ## Discounts
 Sets first, then the best single offer for each remaining unit, then the coupon. A coupon skips units that are already reduced unless it is marked as combinable. Its minimum is checked after automatic discounts. Use limits hold even when orders arrive together, and a use is given back if the order is cancelled or expires.
 
+In a sample set the customer picks a fixed number of items from a list (Admin → Sets, "Customer picks this many"). The server checks the choice again.
+
+## VAT
+Nothing is shown or charged until the business sets its VAT status. Each product is standard-rated, zero-rated or exempt, and each order line keeps that value. Discounts are spread over the lines first, so VAT is worked out only on the standard-rated share. Invoices list zero-rated and exempt goods separately.
+
 ## Customer requests
 ```mermaid
 stateDiagram-v2

@@ -36,6 +36,13 @@ enum ProductStatus {
   ARCHIVED
 }
 
+/// How the UAE treats the product for VAT. The merchant's accountant decides; STANDARD is the usual case.
+enum TaxCategory {
+  STANDARD
+  ZERO_RATED
+  EXEMPT
+}
+
 enum AdjustmentType {
   RECEIVED
   COUNT
@@ -191,6 +198,7 @@ model ProductCollection {
 }
 
 model Product {
+  taxCategory      TaxCategory         @default(STANDARD)
   bestseller       Boolean             @default(false)
   newArrival       Boolean             @default(false)
   seoTitleAr       String?
@@ -448,6 +456,9 @@ model Order {
 
 /// Immutable snapshot: later catalogue edits must not change past orders.
 model OrderItem {
+  taxCategory   TaxCategory           @default(STANDARD)
+  /// This line's share of the order's discounts.
+  discountFils  Int                   @default(0)
   requestItems  CustomerRequestItem[]
   id            String                @id @default(uuid()) @db.Uuid
   orderId       String                @db.Uuid
@@ -628,8 +639,10 @@ model Offer {
   createdAt  DateTime   @default(now())
 }
 
-/// Buying every item together takes discountFils off each complete set.
+/// Buying every item together takes discountFils off each complete set. With chooseCount the customer picks
+/// that many different items from the list instead, as in a sample set.
 model Bundle {
+  chooseCount   Int?
   imageId       String?      @db.Uuid
   image         Media?       @relation(fields: [imageId], references: [id], onDelete: SetNull)
   startsAt      DateTime?
@@ -741,6 +754,8 @@ model Shipment {
 
 /// Immutable tax invoice: seller details are copied in when it is issued.
 model Invoice {
+  legalNameAr String?
+  addressAr   String?
   orderId   String   @id @db.Uuid
   number    String   @unique
   issuedAt  DateTime @default(now())

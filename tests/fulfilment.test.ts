@@ -77,6 +77,29 @@ it('issues one numbered tax invoice for a paid order of a registered merchant', 
   await db.storeSetting.delete({ where: { key: 'tax' } });
 });
 
+it('keeps the VAT treatment and discount of each line, and prints documents in the language of the order', async () => {
+  const [taxed, zero] = [await makeProduct({ priceFils: 10_500 }), await makeProduct({ priceFils: 20_000 })];
+  const staff = await signedIn('Staff', 'ADMIN');
+  await staff.patch(`/admin/products/${zero.product.id}`, { taxCategory: 'ZERO_RATED' }).expect(200);
+  await staff.put('/admin/settings/tax', { status: 'REGISTERED', rateBps: 500, pricesIncludeVat: true, deliveryTaxed: false, trn: '100000000000003', legalName: 'Test Trading LLC', legalNameAr: 'شركة الاختبار' }).expect(200);
+  await db.offer.create({ data: { nameEn: 'Ten', percentOff: 10, scope: 'PRODUCT', targetId: zero.product.id } });
+  const guest = browser();
+  await guest.post('/cart/items', { variantId: zero.variant.id }).expect(200);
+  const order = await placeOrder(guest, taxed.variant.id);
+  expect(order).toMatchObject({ vatFils: 500, discountFils: 2_000, totalFils: 31_000 });
+  const items = await db.orderItem.findMany({ where: { orderId: order.id }, orderBy: { unitPriceFils: 'asc' } });
+  expect(items.map((i) => [i.taxCategory, i.discountFils])).toEqual([['STANDARD', 0], ['ZERO_RATED', 2_000]]);
+  await markPaidForTest(order.id);
+  const name = async (path: string) => (await staff.get(`/admin/orders/${order.id}/documents/${path}`).expect(200)).headers['content-disposition'];
+  expect(await name('invoice')).toContain('-en.pdf');
+  expect(await name('invoice?lang=ar')).toContain('-ar.pdf');
+  await db.order.update({ where: { id: order.id }, data: { locale: 'ar' } });
+  expect(await name('packing-slip')).toContain('-ar.pdf');
+  expect(await db.invoice.findUniqueOrThrow({ where: { orderId: order.id } })).toMatchObject({ legalNameAr: 'شركة الاختبار' });
+  await db.offer.deleteMany();
+  await db.storeSetting.delete({ where: { key: 'tax' } });
+});
+
 it('cancels on approval, frees the stock and refuses strangers', async () => {
   const { variant } = await makeProduct();
   const guest = browser();
@@ -131,4 +154,5 @@ it('reminds about an old bag once, and only with consent', async () => {
 it('puts Arabic words in reading order for left-to-right PDF text', () => {
   expect(visualOrder('Name عود ورد 50 ml')).toBe('Name  عود\u00A0ورد  50 ml');
   expect(visualOrder('شقة 1204')).toBe('1204  شقة');
+  expect(visualOrder('LD-1 عود', true)).toBe('عود  LD-1');
 });

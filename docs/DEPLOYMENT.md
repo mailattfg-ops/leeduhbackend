@@ -5,7 +5,7 @@ Nothing is deployed yet. Do every step on staging first.
 ## Order of work
 1. **Supabase**: one project for staging and one for production. Create a public bucket named `media` and a **private** bucket named `customer-photos`. Follow [AUTHENTICATION.md](AUTHENTICATION.md).
 2. **API**: apply `render.yaml` in Render, or use Railway with the same commands.
-3. **Website**: put the API address in the frontend's `vercel.json` and deploy it.
+3. **Website**: set `API_ORIGIN` in Vercel to the API's address and deploy it. The API must be running, because the website asks it for the content of each page.
 4. Set `FRONTEND_URL` on the API to the exact website address, and redeploy.
 5. Import the catalogue once, from your machine with the production `DATABASE_URL`: run `npm run import:catalogue` to preview, then add `-- --apply`. The product photos are served by the website under `/images`.
 6. Create the owner account and set up its two-step sign-in.
@@ -39,7 +39,7 @@ Nothing is deployed yet. Do every step on staging first.
 - Upload a photo; it appears on the product.
 - A return photo opens for its customer and for staff, and answers 404 in a private window.
 - Staff are asked for a code at sign-in.
-- Send a product link in WhatsApp or check it with a preview tool, in both languages. The rewrite must keep `?lang=ar`; this can only be tested on Vercel.
+- Send a product link in WhatsApp or check it with a preview tool, in both languages.
 
 ## Going back
 Redeploy the previous version from the host's dashboard. Migrations are not reversed automatically, so keep them compatible with the previous version.

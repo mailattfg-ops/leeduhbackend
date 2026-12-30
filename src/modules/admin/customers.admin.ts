@@ -75,7 +75,7 @@ customersAdmin.post('/requests/:id/resolve', requirePermission('orders:write'), 
 });
 
 customersAdmin.get('/requests/:id/credit-note', requirePermission('orders:read'), async (req, res) => {
-  const { filename, pdf } = await creditNoteDraft(idParam(req));
+  const { filename, pdf } = await creditNoteDraft(idParam(req), z.enum(['en', 'ar']).optional().parse(req.query['lang']));
   res.attachment(filename).type('application/pdf').send(pdf);
 });
 

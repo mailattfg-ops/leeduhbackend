@@ -17,8 +17,15 @@
 - Homepage banners and section order, store name and logo, search-engine texts, order and invoice number prefixes, return period.
 - Reports for statuses, requests, coupons and sign-ups, with filters and a CSV file each. A fuller dashboard.
 - Emails to staff for new messages, requests and low stock.
-- Page previews for social apps (`GET /share`) and a sitemap with both languages.
+- A sitemap with both languages.
+- Order summary, packing slip, tax invoice and credit note draft in Arabic.
+- VAT treatment per product: standard-rated, zero-rated or exempt.
+- Sample sets: the customer picks a number of items from a list.
+- Restore of a catalogue copy, with a comparison first (`POST /admin/backup/catalogue`).
+- `npm run backup` and `npm run backup:restore`: the whole database in one encrypted file.
 ### Changed
+- Cost prices are sent only to staff who may edit products.
+- The preview page for social apps (`GET /share`) was removed; the website prints complete pages now.
 - Bag reminders are now off until the business switches them on.
 - Request states: OPEN became REQUESTED, and UNDER_REVIEW, RECEIVED, INSPECTED and COMPLETED were added.
 - Staff cannot use Google sign-in.
